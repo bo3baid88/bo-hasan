@@ -385,15 +385,17 @@ function put(path,data){
 let actT;function saveActive(){if(S.active)S.active.upd=Date.now();saveLocal();clearTimeout(actT);actT=setTimeout(()=>put("meta/active",S.active?clone(S.active):null),700)}
 
 /* ---------- data helpers ---------- */
-let EXM=null;
+let EXM=null,EXO={};
+const onm=n=>{const x=exMap()[n];return(x&&x.on)||n};
 function exMap(){
   if(EXM)return EXM;const m={};
   for(const [n,mu,e,s,br,k,k2,r] of LIB)m[n]={n,m:mu,e,s:s?s.split(","):[],b:br||"",k:k&&PHOTOS[k]&&(/^(l[yz]|own|fx)_/.test(k)||!["Dumbbell","Barbell","EZ Bar","Plate","Kettlebell","Trap Bar","Band","Cable"].includes(e))?k:"",k2:k2&&PHOTOS[k2]&&!PHOTOS[k2].nf&&!["Dumbbell","Barbell","EZ Bar","Plate","Kettlebell","Trap Bar","Band","Cable"].includes(e)?k2:"",r:r||""};
   for(const [id,c] of Object.entries(S.custom))m[c.n]={n:c.n,m:c.m,e:c.e,s:c.s||[],b:"",custom:id};
-  for(const d of Object.values(S.edits||{})){const x=d&&m[d.n];if(!x)continue;x.ed=1;if(d.m){x.m=d.m;x.mo=1}if(d.s){x.s=d.s.slice();x.mo=1}if(d.e)x.e=d.e;if(d.b!=null)x.b=d.b}
+  EXO={};for(const [o,nn] of Object.entries((S.settings&&S.settings.ren)||{})){const x=m[o];if(!x||m[nn])continue;delete m[o];m[nn]={...x,n:nn,on:o};EXO[o]=x}
+  for(const d of Object.values(S.edits||{})){const x=d&&m[d.n];if(!x)continue;x.ed=1;if(d.m){x.m=d.m;x.mo=1}if(d.s){x.s=d.s.slice();x.mo=1}if(d.e)x.e=d.e;if(d.b!=null)x.b=d.b;if(d.hp2)x.k2=""}
   return EXM=m;
 }
-const exInfo=n=>exMap()[n]||exMap()[DUPA[n]]||{n,m:"Other",e:"Other",s:[],b:""};
+const exInfo=n=>exMap()[n]||exMap()[DUPA[n]]||EXO[n]||{n,m:"Other",e:"Other",s:[],b:""};
 const isCardio=n=>exInfo(n).m==="Cardio";
 let IDX=null;
 function idx(){
@@ -450,7 +452,7 @@ const libPhoto=n=>{if(edOf(n)&&edOf(n).hp)return null;const k=exInfo(n).k;if(!k|
 const thumb=(n,still)=>{const u=photoUrl(n);if(u)return`<img src="${esc(u)}" alt="" loading="lazy">`;const l=libPhoto(n);if(!still&&l&&(l.c.v||l.c.vp||l.c.src))return media(l.src,"");return l?(l.sp!=null?spr(l.sp):`<img src="${esc(l.small)}" alt="" loading="lazy">`):body(n)};
 const LAR={"Product catalog":"كتالوج المنتجات","Product catalog 2024":"كتالوج 2024","Product page":"صفحة المنتج","Exercise library":"مكتبة التمارين"};
 const credit=c=>c.fx?`الصورة: <a href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noopener">free-exercise-db</a> · ملكية عامة`:c.own?"الصورة: صورتك من النادي":c.x?"الصورة: مكتبة تمارين Lyfta":c.u?`الصورة: <bdi>${esc(c.a||"")}</bdi> · <a href="${esc(c.u)}" target="_blank" rel="noopener">${esc(LAR[c.l]||c.l)}</a>${c.l==="Product page"?"":" · Wikimedia Commons"}`:`الصورة: ${esc(LAR[c.l]||c.l)} <bdi>${esc(c.a)}</bdi>`;
-const photoNote=(name,x,c)=>c.own?"صورة الجهاز من ناديك. ":c.x?(c.v?"حركة التمرين":"رسم التمرين")+". الملوّن = العضلة المستهدفة. ":(c.t===name||(x.b&&c.a===x.b))?"صورة رسمية من <bdi>"+esc(c.a)+"</bdi>. ":c.u?(x.b?"جهاز مشابه، مو نفس موديل <bdi>"+esc(x.b)+"</bdi>. ":"صورة مثال. "):"مثال على "+(c.q?"الأداة":"الجهاز")+": "+esc(c.t)+". ";
+const photoNote=(name,x,c)=>c.own?"صورة الجهاز من ناديك. ":c.x?(c.v?"حركة التمرين":"رسم التمرين")+". الملوّن = العضلة المستهدفة. ":(c.t===onm(name)||(x.b&&c.a===x.b))?"صورة رسمية من <bdi>"+esc(c.a)+"</bdi>. ":c.u?(x.b?"جهاز مشابه، مو نفس موديل <bdi>"+esc(x.b)+"</bdi>. ":"صورة مثال. "):"مثال على "+(c.q?"الأداة":"الجهاز")+": "+esc(c.t)+". ";
 const agoAr=iso=>{const a=new Date(iso),n=new Date();a.setHours(0,0,0,0);n.setHours(0,0,0,0);const d=Math.round((n-a)/MS_DAY);return d<=0?"اليوم":d===1?"أمس":d<14?"قبل "+d+" أيام":d<60?"قبل "+Math.round(d/7)+" أسابيع":"قبل "+Math.round(d/30)+" شهور"};
 let photoFor=null;
 async function pickPhoto(n){
@@ -1405,7 +1407,7 @@ const howTo2=(n)=>{for(const [r,ref] of HXA)if(r.test(n)&&ref!==n)return howTo2(
 
 const edOf=n=>{const d=S.edits&&S.edits[pkey(n)];return d&&d.n===n?d:null};
 const howTo=n=>{const b=howTo0(n),d=edOf(n);if(!d||!(d.f!=null||d.st||d.tp))return b;return{f:d.f!=null?d.f:(b&&b.f)||"",s:d.st||(b?b.s:[]),t:d.tp||(b?b.t:[])}};
-const howTo0=n=>{const h=howTo2(n);if(h)return h;for(const [r,s,t] of HOW)if(r.test(n))return{s,t};return null};
+const howTo0=n0=>{const n=onm(n0);const h=howTo2(n);if(h)return h;for(const [r,s,t] of HOW)if(r.test(n))return{s,t};return null};
 // ---- Videos: one chosen how-to video per exercise type (brand machine videos first) ----
 const VID=[
 [/^atlantis .*(hyperext|side \/ rear deltoid|viking|standing lateral raise|incline row|t-bar|standing leg curl|overhead triceps|triceps overhead|incline triceps|french press|standing calf|incline calf|glute ham|sissy|single leg squat|multi-forearm|tibia)/i,null,"","M"],
@@ -1456,7 +1458,7 @@ const VID=[
 [/\bdips?\b/i,"nyymAfre3s0","Dips with proper form","F"],
 ];
 const eqKind=e=>/machine/i.test(e)?"M":e==="Cable"?"C":"F";
-function vidFor(name,x){const k=eqKind(x.e);if(x.r&&exMap()[x.r])name=x.r;for(const [r,id,t,q] of VID)if(q===k&&r.test(name)){if(id&&x.b&&vBrands().some(b=>b!==x.b&&t.includes(b)))return null;return id?{id,t}:null}return null}
+function vidFor(name,x){name=onm(name);const k=eqKind(x.e);if(x.r&&exMap()[x.r])name=x.r;for(const [r,id,t,q] of VID)if(q===k&&r.test(name)){if(id&&x.b&&vBrands().some(b=>b!==x.b&&t.includes(b)))return null;return id?{id,t}:null}return null}
 let _vb;const vBrands=()=>_vb||(_vb=[...new Set(LIB.map(r=>r[4]).filter(b=>b&&b.length>2))]);
 const vidUrl=(name,x)=>{const v=vidFor(name,x);return v?"https://www.youtube.com/watch?v="+v.id:"https://www.youtube.com/results?search_query="+encodeURIComponent(name+(x.b?" machine how to use":" exercise proper form"))};
 
@@ -1503,8 +1505,8 @@ const GRIP=[
 // dumbbell press options
 const DBP=["pron","neutral"];
 function gripInfo(name){
-  if(/^atlantis triceps overhead extension/i.test(name))return null;
-  const nn=name+" "+exInfo(name).e;for(const [r,opts,def] of GRIP)if(r.test(name)){const d=def(nn);if(d===null)continue;
+  const on=onm(name);if(/^atlantis triceps overhead extension/i.test(on))return null;
+  const nn=on+" "+exInfo(name).e;for(const [r,opts,def] of GRIP)if(r.test(on)){const d=def(nn);if(d===null)continue;
     let o=opts;if(/dumbbell/i.test(nn)&&/press/i.test(name))o=DBP;
     if(!o.includes(d))o=[d,...o];
     const my=(S.settings.grips||{})[name];return{opts:o,def:d,cur:my&&o.includes(my)?my:d,mine:!!my}}
@@ -1512,7 +1514,7 @@ function gripInfo(name){
 const gripTag=n=>{const g=gripInfo(n);return(g?` · <span class="gtag" data-n="${esc(n)}">✋ ${esc(G[g.cur][0])}</span>`:"")+(sideOf(n)?` · <span class="gtag">☝️ ${sideRule(n).limb==="leg"?"Single leg":"Single arm"}</span>`:"")};
 const SIDE_LEG=new Set(["Quads","Hamstrings","Glutes","Calves","Adductors","Abductors"]),SIDE_NO=new Set(["Abs","Obliques","Cardio","Neck","Full Body","Lower Back"]);
 // Which exercises can be done one side at a time, and which way is the default
-function sideRule(n){const x=exInfo(n),nl=n.toLowerCase(),m=x.m,e=x.e;if(SIDE_NO.has(m)||isCardio(n))return null;
+function sideRule(n){const x=exInfo(n),nl=onm(n).toLowerCase(),m=x.m,e=x.e;if(SIDE_NO.has(m)||isCardio(n))return null;
   const one=/one[- ]arm|single[- ]arm|one[- ]leg|single[- ]leg|unilateral|alternat|iso-lateral/.test(nl),limb=SIDE_LEG.has(m)?"leg":"arm";
   if(!one&&/rope|straight[- ]bar|v-bar|\bez\b|\bsz\b|\bbar\b|crunch|pull-?through|face pull|pallof|woodchop|side bend|goblet|pullover|squat|lunge|deadlift|bridge|push-?up|\bdips?\b|pull-up|chin-up|adduction|abduction|back extension|hyperextension|tibia/.test(nl))return null;
   const d=one&&!/iso-lateral/.test(nl)?"single":"both";
@@ -1573,13 +1575,27 @@ function exDetail(name,tab){
   show(tab);
 }
 function zoom(src){const ov=document.createElement("div");ov.className="lb";ov.innerHTML=`${media(src,"")}<button class="iconbtn" aria-label="Close">${IC.close}</button>`;ov.onclick=()=>ov.remove();document.body.append(ov)}
+function renameEx(o,nw){
+  const x=exInfo(o),st=S.settings;
+  const fix=a=>{let ch=false;for(const e of a||[])if(e.name===o){e.name=nw;ch=true}return ch};
+  for(const [id,w] of Object.entries(S.workouts))if(fix(w.exercises))put("workouts/"+id,w);
+  for(const [id,r] of Object.entries(S.routines))if(fix(r.exercises))put("routines/"+id,r);
+  if(S.active&&fix(S.active.exercises))saveActive();
+  for(const f of["grips","sides"])if(st[f]&&o in st[f]){const v={...st[f],[nw]:st[f][o]};delete v[o];st[f]=v}
+  const ko=pkey(o),kn=pkey(nw);
+  if(S.edits[ko]&&S.edits[ko].n===o){const d={...S.edits[ko],n:nw};delete S.edits[ko];put("edits/"+ko,null);S.edits[kn]=d;put("edits/"+kn,d)}
+  if(S.photos[ko]&&S.photos[ko].n===o){const p={...S.photos[ko],n:nw};delete S.photos[ko];put("photos/"+ko,null);S.photos[kn]=p;put("photos/"+kn,p)}
+  if(x.custom){const c={...S.custom[x.custom],n:nw};S.custom[x.custom]=c;put("custom/"+x.custom,c)}
+  else{const orig=x.on||o,ren={...(st.ren||{})};if(nw===orig)delete ren[orig];else ren[orig]=nw;st.ren=ren}
+  put("meta/settings",clone(st));EXM=null;IDX=null;for(const k in HAYC)delete HAYC[k];saveLocal();
+}
 function exEdit(n){
   const k=pkey(n),old=edOf(n)||{};
   const orig=(()=>{const sv=S.edits[k];delete S.edits[k];EXM=null;const x=clone(exInfo(n)),hw=howTo(n),lp=!!libPhoto(n);if(sv)S.edits[k]=sv;EXM=null;return{x,hw,lp}})();
   const x=exInfo(n),hw=howTo(n)||{f:"",s:[],t:[]};
   const sel=new Set(x.s||[]);
-  const el=sheet(head("✏️ عدّل التمرين")+`<p class="small mute" style="margin:0 0 8px"><b>${esc(n)}</b></p>
-  <div dir="rtl" class="ar">
+  const el=sheet(head("✏️ عدّل التمرين")+`<div dir="rtl" class="ar">
+  <label class="lbl" for="enm">اسم التمرين</label><input id="enm" dir="ltr" value="${esc(n)}">${exInfo(n).on?`<p class="small mute" style="margin:4px 0 0">الاسم الأصلي: <bdi>${esc(exInfo(n).on)}</bdi></p>`:""}
   <label class="lbl" for="em">العضلة الأساسية (Primary)</label><select id="em" dir="ltr">${MUSCLES.map(m=>`<option ${x.m===m?"selected":""}>${m}</option>`).join("")}</select>
   <label class="lbl">العضلات المساعدة (Secondary)</label><div class="filters" id="es" dir="ltr" style="flex-wrap:wrap">${MUSCLES.filter(m=>m!=="Cardio"&&m!=="Full Body").map(m=>`<button class="chip" data-sm="${esc(m)}" aria-pressed="${sel.has(m)}">${esc(m)}</button>`).join("")}</div>
   <label class="lbl" for="ee">الأداة (Equipment)</label><select id="ee" dir="ltr">${EQUIP.map(m=>`<option ${x.e===m?"selected":""}>${m}</option>`).join("")}</select>
@@ -1588,23 +1604,33 @@ function exEdit(n){
   <label class="lbl" for="est">طريقة الأداء (كل خطوة في سطر)</label><textarea id="est" rows="6" style="font:inherit">${esc((hw.s||[]).join("\n"))}</textarea>
   <label class="lbl" for="etp">نصائح (كل نصيحة في سطر)</label><textarea id="etp" rows="4" style="font:inherit">${esc((hw.t||[]).join("\n"))}</textarea>
   <label class="lbl" for="en">📝 ملاحظاتي (مثلاً: رقم المقعد، الوزن المناسب)</label><textarea id="en" rows="3" style="font:inherit">${esc(old.note||"")}</textarea>
-  ${orig.lp?`<label class="li"><input type="checkbox" id="ehp" ${old.hp?"checked":""}><span class="t">اخفِ صورة المكتبة (وتطلع صورتك أو خريطة العضلات بدالها)</span></label>`:""}
-  <p class="small mute">الصورة: من زر 📷 صورتي في صفحة التمرين.</p>
+  <label class="lbl">🖼️ الصور (اختار اللي تبي تحذفه)</label>
+  ${(()=>{const th=k=>{const c=k&&PHOTOS[k];return c&&c.sp!=null?`<span style="display:inline-block;width:64px;height:64px;flex:none;border-radius:10px;overflow:hidden;background:#fff">${spr(c.sp)}</span>`:""};const row=(id,on,t,k,src)=>`<label class="li" style="gap:10px"><input type="checkbox" id="${id}" ${on?"checked":""}>${src?`<img src="${esc(src)}" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:10px;flex:none">`:th(k)}<span class="t">${t}</span></label>`;
+    const pu=photoUrl(n),a=[];
+    if(pu)a.push(row("edmine",false,"احذف صورتي",null,pu));
+    if(orig.lp)a.push(row("ehp",old.hp,"احذف صورة المكتبة الأساسية",orig.x.k));
+    if(orig.x.k2)a.push(row("ehp2",old.hp2,"احذف الصورة الثانية (الجهاز)",orig.x.k2));
+    return a.length?a.join(""):`<p class="small mute">ما فيه صور لهالتمرين.</p>`})()}
+  <p class="small mute">تضيف صورة أو تغيرها من زر 📷 صورتي. واللي تحذفه من صور المكتبة يرجع لو ضغطت "رجّعه للأصل".</p>
   </div>
   <button class="btn p big" id="esave" style="margin-top:14px">Save</button>
   ${S.edits[k]?`<button class="btn big" id="ereset" style="margin-top:8px">رجّعه للأصل</button>`:""}`,{full:true});
   el.querySelector("#es").addEventListener("click",e=>{const c=e.target.closest("[data-sm]");if(!c)return;const m=c.dataset.sm;sel.has(m)?sel.delete(m):sel.add(m);c.setAttribute("aria-pressed",sel.has(m))});
   const lines=id=>el.querySelector(id).value.split("\n").map(s=>s.trim()).filter(Boolean);
   const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
-  const done=msg=>{EXM=null;for(const kk in HAYC)delete HAYC[kk];closeSheet();toast(msg);const tp=sheets.at(-1),pg=tp&&tp.firstElementChild;if(pg&&pg.dataset.ex===n){closeSheet();exDetail(n)}else refreshPhotoViews(n);try{softRender()}catch(_){}try{fillExList()}catch(_){}};
+  const done=(msg,nn)=>{nn=nn||n;EXM=null;for(const kk in HAYC)delete HAYC[kk];closeSheet();toast(msg);const tp=sheets.at(-1),pg=tp&&tp.firstElementChild;if(pg&&pg.dataset.ex===n){closeSheet();exDetail(nn)}else refreshPhotoViews(nn);try{softRender()}catch(_){}try{fillExList()}catch(_){}};
   el.querySelector("#esave").onclick=()=>{
+    const nw=el.querySelector("#enm").value.trim().replace(/\s+/g," ");
+    if(!nw)return toast("اكتب اسم التمرين");if(nw!==n&&exMap()[nw])return toast("فيه تمرين ثاني بنفس الاسم");
     const ox=orig.x,oh=orig.hw||{f:"",s:[],t:[]},d={n};
     const m=el.querySelector("#em").value,s=[...sel],e=el.querySelector("#ee").value,b=el.querySelector("#eb").value.trim();
-    const f=el.querySelector("#ef").value.trim(),st=lines("#est"),tp=lines("#etp"),note=el.querySelector("#en").value.trim(),hp=!!(el.querySelector("#ehp")&&el.querySelector("#ehp").checked);
+    const f=el.querySelector("#ef").value.trim(),st=lines("#est"),tp=lines("#etp"),note=el.querySelector("#en").value.trim(),ck=id=>!!(el.querySelector(id)&&el.querySelector(id).checked),hp=ck("#ehp"),hp2=ck("#ehp2");
     if(m!==ox.m)d.m=m;if(!same([...s].sort(),[...(ox.s||[])].sort()))d.s=s;if(e!==ox.e)d.e=e;if(b!==(ox.b||""))d.b=b;
-    if(f!==(oh.f||""))d.f=f;if(!same(st,oh.s||[]))d.st=st;if(!same(tp,oh.t||[]))d.tp=tp;if(note)d.note=note;if(hp)d.hp=1;
-    if(Object.keys(d).length===1){if(S.edits[k]){delete S.edits[k];put("edits/"+k,null)}return done("Nothing changed")}
-    S.edits[k]=d;put("edits/"+k,d);done("Saved");
+    if(f!==(oh.f||""))d.f=f;if(!same(st,oh.s||[]))d.st=st;if(!same(tp,oh.t||[]))d.tp=tp;if(note)d.note=note;if(hp)d.hp=1;if(hp2)d.hp2=1;
+    if(ck("#edmine")){const kk=pkey(n),o=S.photos[kk];if(o){delete S.photos[kk];put("photos/"+kk,null);if(assets&&o.id)assets.delete(o.id).catch(()=>{})}}
+    if(Object.keys(d).length===1){if(S.edits[k]){delete S.edits[k];put("edits/"+k,null)}}else{S.edits[k]=d;put("edits/"+k,d)}
+    if(nw!==n){renameEx(n,nw);return done("Saved",nw)}
+    done(Object.keys(d).length===1?"Saved":"Saved");
   };
   const rb=el.querySelector("#ereset");if(rb)rb.onclick=()=>{if(!rb.dataset.sure){rb.dataset.sure=1;rb.textContent="اضغط مرة ثانية للتأكيد: بتنمسح تعديلاتك وملاحظاتك";return}delete S.edits[k];put("edits/"+k,null);done("Restored")};
 }
@@ -1706,13 +1732,13 @@ const offTxt=()=>!("serviceWorker" in navigator)||location.protocol==="file:"?"O
 async function offlineSync(){
   try{
     const r=await fetch("files.json",{cache:"no-store"});const F=await r.json();const c=await caches.open("bh-files");
-    const mr=await c.match("__meta");const old=mr?await mr.json():{};const nm={__v:F.__v};const ent=Object.entries(F).filter(([p])=>!p.startsWith("__"));OFF={done:0,tot:ent.length,ok:false};
+    const mr=await c.match("__meta");const old=mr?await mr.json():{};const nm={__v:F.__v,__sw:2};const FORCE=old.__sw===2?[]:["img/ly_sprite_6.jpg","manifest.json"];const ent=Object.entries(F).filter(([p])=>!p.startsWith("__"));OFF={done:0,tot:ent.length,ok:false};
     ent.sort((a,b)=>(old[a[0]]===a[1])-(old[b[0]]===b[1]));
     for(const [p,hh] of ent){
-      if(old[p]!==hh||!(await c.match(p))){try{const x=await fetch(p+"?v="+hh,{cache:"no-store"});if(x.ok){await c.put(p,x);nm[p]=hh}}catch(e){}}else nm[p]=hh;
+      if(old[p]!==hh||FORCE.includes(p)||!(await c.match(p))){try{const x=await fetch(p+"?v="+hh,{cache:"no-store"});if(x.ok){const buf=await x.clone().arrayBuffer();const dg=[...new Uint8Array(await crypto.subtle.digest("SHA-256",buf))].map(v=>v.toString(16).padStart(2,"0")).join("").slice(0,10);if(dg===hh){await c.put(p,x);nm[p]=hh}}}catch(e){}}else nm[p]=hh;
       OFF.done++;if(OFF.done%15===0){await c.put("__meta",new Response(JSON.stringify({...old,...nm})));const el=document.getElementById("offst");if(el)el.textContent=offTxt()}
     }
-    await c.put("__meta",new Response(JSON.stringify(nm)));OFF.ok=Object.keys(nm).length-1===ent.length;
+    await c.put("__meta",new Response(JSON.stringify(nm)));OFF.ok=Object.keys(nm).filter(x=>!x.startsWith("__")).length===ent.length;
     const el=document.getElementById("offst");if(el)el.textContent=offTxt();
     if(old.__v&&old.__v!==F.__v)toast("App updated");
   }catch(e){const el=document.getElementById("offst");if(el)el.textContent=navigator.onLine?"Offline copy will finish next time.":"Offline copy will continue when you are online."}
