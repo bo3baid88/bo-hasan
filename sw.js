@@ -6,7 +6,7 @@ self.addEventListener("fetch",e=>{
   const r=e.request;if(r.method!=="GET")return;
   const u=new URL(r.url);if(u.origin!==location.origin)return;
   const p=u.pathname;
-  if(r.mode==="navigate"||p.endsWith("/")||p.endsWith("/index.html")||p.endsWith("/files.json")){e.respondWith(netFirst(r,r.mode==="navigate"||p.endsWith("/")||p.endsWith("/index.html")));return}
+  if(r.mode==="navigate"||p.endsWith("/")||p.endsWith("/index.html")||p.endsWith("/files.json")||p.endsWith("/manifest.json")){e.respondWith(netFirst(r,r.mode==="navigate"||p.endsWith("/")||p.endsWith("/index.html")));return}
   e.respondWith(cacheFirst(r));
 });
 async function netFirst(r,isPage){
