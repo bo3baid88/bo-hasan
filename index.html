@@ -1806,7 +1806,7 @@ function renameEx(o,nw){
 /* ---------- AI: identify a machine from a photo ---------- */
 const AIK="bh.aikey",AIH="bh.aihist";
 let AIE;
-function aiEngine(){if(AIE)return AIE;AIE=(async()=>{if(window.claude&&window.claude.use){try{const s=await window.claude.use("sample");if(s)return{kind:"claude",s}}catch(e){}return{kind:"none",claude:1}}let k="";try{k=localStorage.getItem(AIK)||""}catch(e){}return /^AIza/.test(k)?{kind:"gemini",k}:k?{kind:"api",k}:{kind:"none"}})();return AIE}
+function aiEngine(){if(AIE)return AIE;AIE=(async()=>{if(window.claude&&window.claude.use){try{const s=await window.claude.use("sample");if(s)return{kind:"claude",s}}catch(e){}return{kind:"none",claude:1}}let k="";try{k=localStorage.getItem(AIK)||""}catch(e){}return /^sk-ant-/.test(k)?{kind:"api",k}:k?{kind:"gemini",k}:{kind:"none"}})();return AIE}
 const aiPrompt=note=>`You are an experienced strength coach. The user photographed a piece of gym equipment (or an exercise). Identify it and teach them how to use it.
 Write every field ending in _ar in simple Gulf Arabic. Keep technical terms (muscle names, parts such as seat, pad, handle, cable, foot plate, grip names) in English inside the Arabic text.
 If a brand logo or model code is visible, give it; otherwise leave brand empty. Never invent a model code.
@@ -1876,12 +1876,12 @@ function aiScan(){
       box.innerHTML=eng.claude?`<div class="card" style="padding:16px;margin-top:14px"><p>الخاصية تحتاج موافقتك على استخدام Claude في هالصفحة. سكّر الصفحة وافتحها مرة ثانية واضغط سماح.</p></div>`:
       `<div class="card" style="padding:16px;margin-top:14px"><h3 style="margin-top:0">🔑 تشغيل الذكاء الاصطناعي (مجاني)</h3>
       <p class="small">نسخة الجوال تستخدم Gemini من Google بمفتاح مجاني، بدون بطاقة وبدون أي دفع. له حد يومي للاستخدام يكفي لعشرات الصور.</p>
-      <ol class="small" style="padding-inline-start:20px;margin:6px 0"><li>افتح <bdi>aistudio.google.com</bdi> وسجّل بحساب Google.</li><li>اضغط <bdi>Get API key</bdi> ثم <bdi>Create API key</bdi>.</li><li>انسخ المفتاح (يبدأ بـ AIza) والصقه هني.</li></ol>
+      <ol class="small" style="padding-inline-start:20px;margin:6px 0"><li>افتح <bdi>aistudio.google.com</bdi> وسجّل بحساب Google.</li><li>اضغط <bdi>Get API key</bdi> ثم <bdi>Create API key</bdi>.</li><li>اضغط زر النسخ 📋 جنب المفتاح، والصقه هني.</li></ol>
       <p class="small mute">المفتاح ينحفظ في جوالك بس، وما يدخل في ملف النسخة الاحتياطية. في الخطة المجانية Google ممكن تستخدم الصور عشان تطوّر خدماتها، فلا تصوّر أشياء شخصية.</p>
-      <input id="aik" type="password" dir="ltr" placeholder="AIza..." autocomplete="off">
+      <input id="aik" type="text" dir="ltr" placeholder="Paste your API key" autocomplete="off" autocapitalize="off" spellcheck="false">
       <button class="btn p big" id="aiks" style="margin-top:12px">احفظ المفتاح</button>
       <p class="small mute">أو افتح نسخة التطبيق داخل Claude، هناك الخاصية تشتغل بدون مفتاح.</p></div>`;
-      const s=box.querySelector("#aiks");if(s)s.onclick=()=>{const v=box.querySelector("#aik").value.trim();if(!/^(AIza|sk-ant-)/.test(v))return toast("المفتاح لازم يبدأ بـ AIza");try{localStorage.removeItem(AIM)}catch(e){}try{localStorage.setItem(AIK,v)}catch(e){}AIE=null;draw()};
+      const s=box.querySelector("#aiks");if(s)s.onclick=()=>{const raw=box.querySelector("#aik").value.trim(),m=raw.match(/sk-ant-[\w-]{20,}|AIza[\w-]{20,}|AQ\.[\w.-]{20,}/);const v=m?m[0]:(/^\S{20,}$/.test(raw)?raw:"");if(!v)return toast(raw?"هذا مو مفتاح. انسخه من زر 📋 جنب المفتاح":"الصق المفتاح أول");try{localStorage.removeItem(AIM)}catch(e){}try{localStorage.setItem(AIK,v)}catch(e){}AIE=null;draw()};
       return;
     }
     const r=st.r,H=aiHist();
