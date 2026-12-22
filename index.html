@@ -339,6 +339,7 @@ svg.body text{font:600 9px Inter,sans-serif;fill:var(--mute)}
 .fin .li{padding-block:8px}.finbtns{display:grid;gap:8px;margin-top:12px}.finbtns .btn{width:100%;margin:0}
 .rol .ro{display:flex;align-items:center;gap:10px;padding:8px 4px;background:var(--card,inherit);transition:transform .15s}.rol .ro.dragging{transition:none;z-index:5;position:relative;box-shadow:0 10px 24px rgb(0 0 0/.35);border-radius:12px}
 .rol .rn{width:22px;text-align:center;font-weight:700;color:var(--mute,#888)}.rol .drag{margin-inline-start:auto;font-size:26px;padding:10px 12px}
+.replb{margin-inline-start:auto;color:var(--acc,#ff5a1f);border-color:currentColor;font-weight:700}
 </style>
 </head>
 <body>
@@ -2063,8 +2064,8 @@ function routineEditor(id){
     <span class="lbl">Colour</span><div class="swatches">${COLORS.map(c=>`<button data-col="${c}" style="background:${c}" aria-pressed="${r.color===c}" aria-label="Colour ${c}"></button>`).join("")}</div>
     <div class="row" style="justify-content:space-between;align-items:center"><span class="lbl">Exercises</span>${r.exercises.length>1?`<button class="btn sm" data-r="reorder">↕ Reorder</button>`:""}</div>
     ${r.exercises.map((e,i)=>`<div class="rex" data-i="${i}"><div class="row" style="flex-wrap:nowrap"><span class="drag" data-r="drag" aria-label="Drag to reorder" title="Drag to reorder">⠿</span><span class="mini">${thumb(e.name)}</span><b class="sp">${esc(dnm(e.name))}</b>
-      <button class="iconbtn" data-r="repl" aria-label="Replace exercise" title="Replace">⇄</button><button class="iconbtn" data-r="up" aria-label="Move up">↑</button><button class="iconbtn" data-r="down" aria-label="Move down">↓</button><button class="iconbtn" data-r="del" aria-label="Remove">${IC.close}</button></div>
-      <div class="row small mute" style="margin-top:8px"><label for="rr${i}">Rest</label><select id="rr${i}" data-r="rest" style="width:auto">${[0,30,45,60,75,90,120,150,180,240,300].map(s=>`<option value="${s}" ${(e.rest??S.settings.rest)===s?"selected":""}>${s?clk(s):"Off"}</option>`).join("")}</select></div>
+      <button class="iconbtn" data-r="del" aria-label="Remove">${IC.close}</button></div>
+      <div class="row small mute" style="margin-top:8px;align-items:center"><label for="rr${i}">Rest</label><select id="rr${i}" data-r="rest" style="width:auto">${[0,30,45,60,75,90,120,150,180,240,300].map(s=>`<option value="${s}" ${(e.rest??S.settings.rest)===s?"selected":""}>${s?clk(s):"Off"}</option>`).join("")}</select><button class="btn sm replb" data-r="repl">⇄ Replace</button></div>
       <div class="rset small mute" style="margin-top:10px"><span>Set</span><span>Target kg</span><span>Reps (10 or 8-12)</span><span></span></div>
       ${e.sets.map((s,j)=>`<div class="rset" data-j="${j}"><b>${j+1}</b><input inputmode="decimal" data-r="w" value="${esc(s.w??"")}" aria-label="Target kg"><input data-r="reps" value="${esc(s.lo?s.lo+"-"+s.hi:s.r??"")}" aria-label="Reps"><button class="iconbtn" data-r="sdel" aria-label="Remove set">${IC.close}</button></div>`).join("")}
       <button class="btn sm" data-r="sadd" style="margin-top:8px">+ Set</button></div>`).join("")}
