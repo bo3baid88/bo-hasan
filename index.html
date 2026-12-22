@@ -1544,6 +1544,59 @@ const gripSection=name=>{const g=gripInfo(name);if(!g)return"";
   <div class="grips">${g.opts.map(k=>`<button class="gopt" data-grip="${k}" aria-pressed="${k===g.cur}"><b>${esc(G[k][0])}${k===g.def?` <span class="gdef">default</span>`:""}</b><span dir="rtl" lang="ar">${esc(G[k][1])}</span></button>`).join("")}</div></details>`};
 
 
+
+/* ---------- alternative exercises ---------- */
+const PATS=[["rear",/rear delt|reverse fly|reverse pec|face pull|rear deltoid|posterior delt/],["lat",/lateral raise|side raise|lateral delt|side deltoid|side lateral|lateral raise machine|y raise/],["front",/front raise/],["shrug",/shrug/],["upright",/upright row/],
+ ["ohp",/shoulder press|overhead press|military press|arnold|\bohp\b|push press|landmine press/],["pullover",/pullover/],["pulldown",/pulldown|pull-down|pull down|pull-up|pull up|pullup|chin-up|chin up|chinup/],["row",/\brows?\b|rowing|\bt-bar\b/],
+ ["dip",/\bdips?\b/],["fly",/\bfly\b|\bflye|\bflys\b|pec deck|crossover|cross over|cross-over|butterfly|pec fly/],["triext",/triceps?|skull ?crusher|pushdown|push-down|press-down|french press|overhead extension/],["legcurl",/leg curl|hamstring curl|lying curl|seated curl|kneeling curl|nordic/],["curl",/curl/],
+ ["legext",/leg extension|knee extension/],["calf",/calf|calves|tibialis/],["thrust",/hip thrust|glute bridge|\bbridge\b/],["gkick",/kickback|donkey kick|hip extension|glute press|glute drive/],["abd",/abduct|outer thigh/],["add",/adduct|inner thigh/],
+ ["hinge",/deadlift|\brdl\b|romanian|good morning|back extension|hyperextension|hyper extension|reverse hyper/],["lunge",/lunge|split squat|step-? ?up/],["squat",/squat|leg press|hack|pendulum|v-squat|sissy/],["press",/press|push-? ?ups?\b|pushups?|bench/],
+ ["twist",/twist|rotation|woodchop|wood chop|oblique|side bend|torso rot/],["plank",/plank/],["crunch",/crunch|sit-? ?up|\babs?\b|abdominal|leg raise|knee raise|rollout|roll-out|v-up|toes to bar/]];
+const PATC=new Map();
+function exPat(n){if(PATC.has(n))return PATC.get(n);const x=exInfo(n)||{},s=onm(n).toLowerCase();let p="";for(const [k,re] of PATS)if(re.test(s)){p=k;break}
+  const ang=/incline/.test(s)?"inc":/decline/.test(s)?"dec":"";const r={p,ang,uni:/single|one[- ]arm|one[- ]leg|unilateral|alternat|iso-lateral|isolateral/.test(s)};PATC.set(n,r);return r}
+const STOPW=new Set(["the","with","and","on","of","a","to","in","machine","cable","dumbbell","barbell","lever","band","smith","ez","bar","seated","standing","single","one","arm","leg","pro","select","older","model","plate","loaded"]);
+const exWords=n=>new Set(onm(n).toLowerCase().replace(/\([^)]*\)/g," ").split(/[^a-z]+/).filter(w=>w.length>2&&!STOPW.has(w)&&!BRANDS.some(b=>b.toLowerCase().split(" ").includes(w))));
+function altsFor(name){
+  const x=exInfo(name);if(!x)return[];const px=exPat(name),cx=isCardio(name);
+  const XW=exWords(name),mi=muscleInfo(name),P=new Set(mi.P||[]),H=idx();const sx=new Set(x.s||[]);
+  const out=[];
+  for(const y of Object.values(exMap())){
+    if(y.n===name||y.n===x.on)continue;if(isCardio(y.n)!==cx)continue;
+    const py=exPat(y.n);const samePat=px.p&&py.p===px.p,sameM=y.m===x.m;
+    if(!samePat&&!sameM)continue;
+    let s=0;if(samePat)s+=5;if(sameM)s+=3;
+    if(!px.p&&!py.p&&sameM)s+=1;
+    if(!samePat&&px.p&&py.p)s-=2;
+    const yp=muscleInfo(y.n).P||[];let ov=0;for(const m of yp)if(P.has(m))ov++;if(!sameM&&!ov&&(P.size||yp.length))continue;s+=Math.min(ov,2)*1.5;if(px.p&&!py.p)s-=1.5;
+    if(P.size&&yp.length&&!ov)s-=2;
+    if(px.ang||py.ang)s+=px.ang===py.ang?1:-1.5;
+    {let w=0;for(const t of exWords(y.n))if(XW.has(t))w++;s+=Math.min(w,3)*.45}
+    for(const m of y.s||[])if(sx.has(m))s+=.3;
+    if(H[y.n])s+=1+Math.min(H[y.n].length,10)*.1;
+    if(libPhoto(y.n)||photoUrl(y.n))s+=.4;
+    if(s<6)continue;
+    const ln=y.n.toLowerCase(),c=y.k&&PHOTOS[y.k];
+    if(c&&(c.v||c.vp||c.src))s+=.8;
+    if(/stretch|flexor|pelvic tilt|bed sheet|towel|isometric|\bhold\b|suspension|suspender|\bband\b|resistance band|assisted|archer|commando|with chains|on knees|stability ball|bosu|weighted vest/.test(ln))s-=1.6;
+    if(/^atlantis\b/.test(ln))s+=1.5;else if(/^hammer strength\b/.test(ln))s+=.8;
+    if(/smith machine$/.test(ln))s-=3;
+    s-=Math.max(0,y.n.length-18)*.025;
+    out.push([s,y]);
+  }
+  out.sort((a,b)=>b[0]-a[0]||a[1].n.localeCompare(b[1].n));
+  const res=[],perB={},perE={};
+  for(const [s,y] of out){const b=y.b||"",e=y.e;if(b&&(perB[b]||0)>=2)continue;if((perE[e]||0)>=6)continue;perB[b]=(perB[b]||0)+1;perE[e]=(perE[e]||0)+1;res.push(y);if(res.length>=30)break}
+  return res;
+}
+function altSection(name){
+  const a=altsFor(name);if(!a.length)return"";
+  const rows=a.map((y,i)=>`<div class="altr"${i>=8?" hidden":""}>${exRow(y)}</div>`).join("");
+  return`<h3 class="pgsec" dir="rtl" lang="ar" style="text-align:right">🔄 تمارين بديلة <span class="small mute" dir="ltr">Alternative Exercises</span></h3>
+    <p class="small mute ar" dir="rtl" style="margin:-4px 2px 8px">تمارين تشتغل على نفس العضلة وبحركة قريبة، بأجهزة وأدوات مختلفة.</p>
+    <div class="card list" id="alts">${rows}</div>${a.length>8?`<button class="btn" data-act="alt-more" style="margin:10px 0;width:100%">اعرض أكثر (${a.length-8})</button>`:""}`;
+}
+
 function exDetail(name,tab){
   const x=exInfo(name),ses=idx()[name]||[],c=isCardio(name),pu=photoUrl(name),lp=pu?null:libPhoto(name),src=pu||(lp&&lp.src),h=howTo(name);
   tab=tab||"about";
@@ -1569,7 +1622,8 @@ function exDetail(name,tab){
     ${vidFor(name,x)?`<p class="small mute ar" dir="rtl" style="margin:10px 2px 0">الفيديو: ${esc(vidFor(name,x).t)}</p>`:""}
     ${gripSection(name)}${sideSection(name)}
     ${h?`<details class="fold" id="howto" dir="rtl"><summary><span>💡 طريقة الأداء</span><em>${h.s.length} خطوات</em></summary>${h.f?`<p class="focus" dir="rtl" lang="ar">🎯 ${esc(h.f)}</p>`:""}<ol class="steps" dir="rtl" lang="ar">${h.s.map(t=>`<li>${esc(t)}</li>`).join("")}</ol>
-      <h4 class="tiph">نصائح</h4><ul class="tips" dir="rtl" lang="ar">${h.t.map(t=>`<li>${esc(t)}</li>`).join("")}</ul></details>`:""}`;
+      <h4 class="tiph">نصائح</h4><ul class="tips" dir="rtl" lang="ar">${h.t.map(t=>`<li>${esc(t)}</li>`).join("")}</ul></details>`:""}
+    ${altSection(name)}`;
   const history=()=>ses.length?ses.map(s=>`<div class="card fx" style="margin-bottom:10px;padding:14px"><div class="row" data-fold role="button" tabindex="0"><b class="sp">${esc(dfmt(s.date,{weekday:"short",day:"numeric",month:"short",year:"numeric"}))}</b><span class="small mute">${esc(s.title||"")}</span></div><div class="fb">
     <table class="t" style="margin-top:6px"><tbody>${s.sets.map((t,j)=>`<tr><td style="width:40px" class="mute">${j+1}</td><td><b>${fw(num(t.w))}</b> ${c?"km":"kg"} × ${num(t.r)??""}</td>${c?"":`<td class="mute" style="text-align:end">1RM ${fw(Math.round(e1(num(t.w),num(t.r))*10)/10)||"–"}</td>`}</tr>`).join("")}</tbody></table></div></div>`).join(""):`<div class="empty">You haven't logged this exercise yet.</div>`;
   let met=c?"br":"e1rm";
@@ -1581,7 +1635,7 @@ function exDetail(name,tab){
     return`<div class="tiles">${c?"":`<div class="card tile"><b>${fw(Math.round(bE.be*10)/10)}</b><span>est. 1RM kg · ${dfmt(bE.d)}</span></div>`}<div class="card tile"><b>${fw(bW.bw)}</b><span>${c?"km":"heaviest kg"} · ${dfmt(bW.d)}</span></div>${c?"":`<div class="card tile"><b>${kshort(bV.v)}</b><span>best volume kg · ${dfmt(bV.d)}</span></div>`}<div class="card tile"><b>${bR.br}</b><span>${c?"min":"most reps"} · ${dfmt(bR.d)}</span></div></div>
     ${c?"":`<h3 class="pgsec">Best weight by reps</h3><div class="card" style="padding:6px 14px"><table class="t"><thead><tr><th>Reps</th><th>Best kg</th><th>Date</th></tr></thead><tbody>${Object.entries(rm).map(([k,v])=>`<tr><td>${k}</td><td><b>${fw(v.w)}</b></td><td class="mute">${dfmt(v.d)}</td></tr>`).join("")}</tbody></table></div>`}`};
   const show=t=>{tab=t;el.querySelectorAll("[data-tab]").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t));const b=el.querySelector("#pgb");b.innerHTML=t==="about"?about():t==="history"?history():t==="progress"?progress():records();if(t==="progress")drawCharts("#xchart",name,met);el.scrollTop=0};
-  el.addEventListener("click",e=>{const t=e.target.closest("[data-tab]");if(t)return show(t.dataset.tab);const m=e.target.closest("[data-met]");if(m){met=m.dataset.met;show("progress")}for(const [a,id] of [["goto-how","#howto"],["goto-grip","#grip"]])if(e.target.closest(`[data-act=${a}]`)){const d=el.querySelector(id);if(d){d.open=!d.open;if(d.open)d.scrollIntoView({behavior:"smooth",block:"start"})}}const sd=e.target.closest("[data-side]");if(sd){setSide(name,sd.dataset.side);const y=el.scrollTop;show("about");el.querySelector("#side")?.setAttribute("open","");el.scrollTop=y;try{softRender()}catch(_){}}const gp=e.target.closest("[data-grip]");if(gp){setGrip(name,gp.dataset.grip);const y=el.scrollTop;show("about");el.querySelector("#grip")?.setAttribute("open","");el.scrollTop=y;try{softRender()}catch(_){}}});
+  el.addEventListener("click",e=>{const t=e.target.closest("[data-tab]");if(t)return show(t.dataset.tab);const m=e.target.closest("[data-met]");if(m){met=m.dataset.met;show("progress")}if(e.target.closest("[data-act=alt-more]")){el.querySelectorAll(".altr[hidden]").forEach(r=>r.hidden=false);e.target.closest("[data-act=alt-more]").remove();return}for(const [a,id] of [["goto-how","#howto"],["goto-grip","#grip"]])if(e.target.closest(`[data-act=${a}]`)){const d=el.querySelector(id);if(d){d.open=!d.open;if(d.open)d.scrollIntoView({behavior:"smooth",block:"start"})}}const sd=e.target.closest("[data-side]");if(sd){setSide(name,sd.dataset.side);const y=el.scrollTop;show("about");el.querySelector("#side")?.setAttribute("open","");el.scrollTop=y;try{softRender()}catch(_){}}const gp=e.target.closest("[data-grip]");if(gp){setGrip(name,gp.dataset.grip);const y=el.scrollTop;show("about");el.querySelector("#grip")?.setAttribute("open","");el.scrollTop=y;try{softRender()}catch(_){}}});
   show(tab);
 }
 function zoom(src){const ov=document.createElement("div");ov.className="lb";ov.innerHTML=`${media(src,"")}<button class="iconbtn" aria-label="Close">${IC.close}</button>`;ov.onclick=()=>ov.remove();document.body.append(ov)}
