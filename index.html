@@ -1603,7 +1603,7 @@ function renameEx(o,nw){
 /* ---------- AI: identify a machine from a photo ---------- */
 const AIK="bh.aikey",AIH="bh.aihist";
 let AIE;
-function aiEngine(){if(AIE)return AIE;AIE=(async()=>{if(window.claude&&window.claude.use){try{const s=await window.claude.use("sample");if(s)return{kind:"claude",s}}catch(e){}return{kind:"none",claude:1}}let k="";try{k=localStorage.getItem(AIK)||""}catch(e){}return k?{kind:"api",k}:{kind:"none"}})();return AIE}
+function aiEngine(){if(AIE)return AIE;AIE=(async()=>{if(window.claude&&window.claude.use){try{const s=await window.claude.use("sample");if(s)return{kind:"claude",s}}catch(e){}return{kind:"none",claude:1}}let k="";try{k=localStorage.getItem(AIK)||""}catch(e){}return /^AIza/.test(k)?{kind:"gemini",k}:k?{kind:"api",k}:{kind:"none"}})();return AIE}
 const aiPrompt=note=>`You are an experienced strength coach. The user photographed a piece of gym equipment (or an exercise). Identify it and teach them how to use it.
 Write every field ending in _ar in simple Gulf Arabic. Keep technical terms (muscle names, parts such as seat, pad, handle, cable, foot plate, grip names) in English inside the Arabic text.
 If a brand logo or model code is visible, give it; otherwise leave brand empty. Never invent a model code.
@@ -1612,7 +1612,28 @@ Reply with ONLY one JSON object, no markdown, in this shape:
 If the photo is not gym equipment or an exercise, set ok to false and explain in summary_ar.${note?`
 The user's question or note: ${note}`:""}`;
 function aiParse(t){const a=t.indexOf("{"),b=t.lastIndexOf("}");if(a<0||b<a)throw new Error("Unexpected answer");return JSON.parse(t.slice(a,b+1))}
+const AIM="bh.aimodel";
+async function aiGemModel(k,force){let m="";try{m=localStorage.getItem(AIM)||""}catch(e){}if(m&&!force)return m;
+  if(!force)return"gemini-flash-latest";
+  const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200",{headers:{"x-goog-api-key":k}});const j=await r.json();
+  const ok=(j.models||[]).filter(x=>(x.supportedGenerationMethods||[]).includes("generateContent")).map(x=>x.name.replace(/^models\//,"")).filter(n=>/flash/.test(n)&&!/image|tts|live|audio|embed|thinking-exp/.test(n));
+  m=ok.find(n=>!/lite|preview|exp/.test(n))||ok.find(n=>!/lite/.test(n))||ok[0];if(!m)throw new Error("ما لقيت موديل مناسب");try{localStorage.setItem(AIM,m)}catch(e){}return m}
+async function aiGem(eng,msgs,img){
+  const body={contents:msgs.map((x,i)=>({role:x.role==="assistant"?"model":"user",parts:i===0?[{inline_data:{mime_type:"image/jpeg",data:img.b64}},{text:x.content}]:[{text:x.content}]}))};
+  if(msgs.length===1)body.generationConfig={responseMimeType:"application/json"};
+  for(let t=0;t<2;t++){
+    const model=await aiGemModel(eng.k,t>0);
+    const res=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{method:"POST",headers:{"content-type":"application/json","x-goog-api-key":eng.k},body:JSON.stringify(body)});
+    let j={};try{j=await res.json()}catch(e){}
+    if(res.status===404&&t===0){try{localStorage.removeItem(AIM)}catch(e){}continue}
+    if(!res.ok){const msg=(j.error&&j.error.message)||("HTTP "+res.status);const e=new Error(res.status===429?"وصلت الحد المجاني، جرّب بعد شوي":/API key/i.test(msg)?"المفتاح غلط":msg);e.status=res.status;throw e}
+    if(j.promptFeedback&&j.promptFeedback.blockReason)throw new Error("رفض الطلب، جرّب صورة ثانية");
+    const c=(j.candidates||[])[0];const txt=c&&c.content?(c.content.parts||[]).filter(p=>p.text&&!p.thought).map(p=>p.text).join(""):"";
+    if(!txt)throw new Error("ما وصل جواب، جرّب مرة ثانية");return txt;
+  }
+}
 async function aiCall(eng,msgs,img){
+  if(eng.kind==="gemini")return aiGem(eng,msgs,img);
   if(eng.kind==="claude"){
     const r=await eng.s(msgs,{images:[img.blob],modelTier:"complex"});return r.text||"";
   }
@@ -1650,13 +1671,14 @@ function aiScan(){
     const eng=await aiEngine();
     if(eng.kind==="none"){
       box.innerHTML=eng.claude?`<div class="card" style="padding:16px;margin-top:14px"><p>الخاصية تحتاج موافقتك على استخدام Claude في هالصفحة. سكّر الصفحة وافتحها مرة ثانية واضغط سماح.</p></div>`:
-      `<div class="card" style="padding:16px;margin-top:14px"><h3 style="margin-top:0">🔑 تشغيل الذكاء الاصطناعي</h3>
-      <p class="small">نسخة الجوال تحتاج مفتاح API من Anthropic عشان تكلّم Claude. التكلفة تقريباً سنتات قليلة لكل صورة، وتندفع من حساب الـ API (منفصل عن اشتراك Claude). المفتاح ينحفظ في جوالك بس، وما يدخل في ملف النسخة الاحتياطية.</p>
-      <p class="small">تجيبه من platform.claude.com ← API Keys ← Create Key.</p>
-      <input id="aik" type="password" dir="ltr" placeholder="sk-ant-..." autocomplete="off">
+      `<div class="card" style="padding:16px;margin-top:14px"><h3 style="margin-top:0">🔑 تشغيل الذكاء الاصطناعي (مجاني)</h3>
+      <p class="small">نسخة الجوال تستخدم Gemini من Google بمفتاح مجاني، بدون بطاقة وبدون أي دفع. له حد يومي للاستخدام يكفي لعشرات الصور.</p>
+      <ol class="small" style="padding-inline-start:20px;margin:6px 0"><li>افتح <bdi>aistudio.google.com</bdi> وسجّل بحساب Google.</li><li>اضغط <bdi>Get API key</bdi> ثم <bdi>Create API key</bdi>.</li><li>انسخ المفتاح (يبدأ بـ AIza) والصقه هني.</li></ol>
+      <p class="small mute">المفتاح ينحفظ في جوالك بس، وما يدخل في ملف النسخة الاحتياطية. في الخطة المجانية Google ممكن تستخدم الصور عشان تطوّر خدماتها، فلا تصوّر أشياء شخصية.</p>
+      <input id="aik" type="password" dir="ltr" placeholder="AIza..." autocomplete="off">
       <button class="btn p big" id="aiks" style="margin-top:12px">احفظ المفتاح</button>
       <p class="small mute">أو افتح نسخة التطبيق داخل Claude، هناك الخاصية تشتغل بدون مفتاح.</p></div>`;
-      const s=box.querySelector("#aiks");if(s)s.onclick=()=>{const v=box.querySelector("#aik").value.trim();if(!/^sk-ant-/.test(v))return toast("المفتاح لازم يبدأ بـ sk-ant-");try{localStorage.setItem(AIK,v)}catch(e){}AIE=null;draw()};
+      const s=box.querySelector("#aiks");if(s)s.onclick=()=>{const v=box.querySelector("#aik").value.trim();if(!/^(AIza|sk-ant-)/.test(v))return toast("المفتاح لازم يبدأ بـ AIza");try{localStorage.removeItem(AIM)}catch(e){}try{localStorage.setItem(AIK,v)}catch(e){}AIE=null;draw()};
       return;
     }
     const r=st.r,H=aiHist();
@@ -1672,7 +1694,7 @@ function aiScan(){
         <textarea id="aiq" rows="2" style="font:inherit;width:100%;margin-top:10px" placeholder="مثلاً: كم عدة وكم مجموعة؟"></textarea>
         <button class="btn p" id="aiask" style="margin-top:8px" ${st.busy?"disabled":""}>اسأل</button></div>`:""}
       ${!st.img&&H.length?`<div class="sec"><h2>تحليلاتك السابقة</h2></div><div class="card list">${H.map(x=>`<button class="li" data-h="${esc(x.id)}"><span class="mini"><img src="${x.th}" alt="" style="width:100%;height:100%;object-fit:cover"></span><span class="sp"><span class="t" dir="ltr">${esc(x.r.name||"")}</span><br><span class="s">${esc(new Date(x.id).toLocaleDateString("en-CA"))}</span></span></button>`).join("")}</div>`:""}
-      ${eng.kind==="api"?`<p class="small mute" style="margin-top:18px"><button class="btn sm" id="aikx">احذف مفتاح الـ API</button></p>`:""}`;
+      ${eng.kind==="api"||eng.kind==="gemini"?`<p class="small mute" style="margin-top:18px">${eng.kind==="gemini"?"يشتغل بـ Gemini المجاني. ":""}<button class="btn sm" id="aikx">احذف المفتاح</button></p>`:""}`;
     const pick=f=>()=>{const i=box.querySelector(f);i.value="";i.click()};
     ["#aif1","#aif2"].forEach(f=>{const i=box.querySelector(f);i.onchange=async()=>{const fl=i.files&&i.files[0];if(!fl)return;try{st.file=fl;st.img=await aiPrep(fl,1400);st.r=null;st.chat=[];st.msgs=[];st.id=null;draw()}catch(e){toast("ما قدرت أفتح الصورة")}}});
     box.querySelector("#aicam").onclick=pick("#aif1");box.querySelector("#aigal").onclick=pick("#aif2");
@@ -1680,7 +1702,7 @@ function aiScan(){
       if(st.busy)return;st.busy=true;const note=(box.querySelector("#ainote").value||"").trim();draw();
       try{st.msgs=[{role:"user",content:aiPrompt(note)}];const t=await aiCall(eng,st.msgs,st.img);const res=aiParse(t);st.msgs.push({role:"assistant",content:JSON.stringify(res)});st.r=res;
         st.id=Date.now();const th=await aiPrep(st.img.blob,420);aiSave({id:st.id,r:res,th:th.url})}
-      catch(e){console.warn(e);toast(e&&e.status===401?"المفتاح غلط":e&&e.code==="rate_limited"?"وصلت الحد، جرّب بعدين":"ما زبط التحليل: "+(e&&e.message||""))}
+      catch(e){console.warn(e);toast(e&&e.status===401?"المفتاح غلط":e&&e.status===429?e.message:e&&e.code==="rate_limited"?"وصلت الحد، جرّب بعدين":"ما زبط التحليل: "+(e&&e.message||""))}
       st.busy=false;draw();
     };
     const ask=box.querySelector("#aiask");if(ask)ask.onclick=async()=>{
