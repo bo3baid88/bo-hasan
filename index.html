@@ -934,9 +934,9 @@ function regOf(x){
 }
 const RGC=new Map();const regs=x=>{let r=RGC.get(x.n);if(!r){r=regOf(x);RGC.set(x.n,r)}return r};
 function regMatch(x,r){if(!r)return true;const [m,k]=r.split("|");if(k==="rear"&&x.m==="Upper Back"){return regs(x).has("fly")}return x.m===m&&regs(x).has(k)}
-function regOpts(){
-  if(!EF.m||!REG[EF.m])return`<option value="">All areas</option>`;
-  return`<option value="">All ${esc(EF.m)} areas</option>`+REG[EF.m].map(([k,l])=>`<option value="${esc(EF.m+"|"+k)}" ${EF.r===EF.m+"|"+k?"selected":""}>${esc(l)}</option>`).join("");
+function regOpts(F=EF){
+  if(!F.m||!REG[F.m])return`<option value="">All areas</option>`;
+  return`<option value="">All ${esc(F.m)} areas</option>`+REG[F.m].map(([k,l])=>`<option value="${esc(F.m+"|"+k)}" ${F.r===F.m+"|"+k?"selected":""}>${esc(l)}</option>`).join("");
 }
 function fillReg(){const s=$("#exr");if(!s)return;s.innerHTML=regOpts();s.parentElement.hidden=!(EF.m&&REG[EF.m])}
 
@@ -1937,16 +1937,17 @@ function customForm(prefill,cb){
     const id=uid(),d={n,m:el.querySelector("#cm").value,e:el.querySelector("#ce").value,s:[]};S.custom[id]=d;EXM=null;put("custom/"+id,d);closeSheet();toast("Exercise added");cb&&cb(n);softRender();fillExList()};
 }
 function picker(onDone,{single}={}){
-  const pick=new Set(),f={q:"",m:"",e:"",b:"",limit:60};
+  const pick=new Set(),f={q:"",m:"",e:"",b:"",r:"",limit:60};
   const el=sheet(head(single?"Replace exercise":"Add exercises",single?"":`<button class="btn p sm" id="padd">Add</button>`)+`<div class="sbox">${IC.search}<input type="search" id="pq" placeholder="Search exercises and machines" aria-label="Search"></div>
   <div class="filters scroll"><button class="chip" data-m="" aria-pressed="true">All</button>${MUSCLES.map(m=>`<button class="chip" data-m="${esc(m)}" aria-pressed="false">${esc(m)}</button>`).join("")}</div>
   <div class="row" style="flex-wrap:nowrap;margin-top:6px"><select id="pb" aria-label="Brand">${brandOpts("")}</select><select id="pe" aria-label="Equipment"><option value="">All equipment</option>${EQUIP.map(e=>`<option>${e}</option>`).join("")}</select></div>
+  <div class="row" style="margin-top:6px" hidden><select id="pr" aria-label="Muscle area" style="width:100%"></select></div>
   <div class="list" id="plist" style="margin-top:6px"></div><button class="btn" id="pnew" style="margin-top:12px">+ Create custom exercise</button>`,{full:true});
   const btn=el.querySelector("#padd");
   const fill=()=>{const r=filterEx(f);el.querySelector("#plist").innerHTML=(r.slice(0,f.limit).map(x=>exRow(x,pick)).join("")+(r.length>f.limit?`<button class="btn" data-pm="1" style="margin:12px 0">Show more (${r.length-f.limit})</button>`:""))||`<div class="empty">No match</div>`;if(btn)btn.textContent=pick.size?`Add ${pick.size}`:"Add"};
   el.querySelector("#pq").addEventListener("input",e=>{f.q=e.target.value;f.limit=60;fill()});
-  el.addEventListener("click",e=>{const pi=e.target.closest(".pinfo");if(pi){e.preventDefault();e.stopPropagation();exDetail(pi.dataset.n);return}const c=e.target.closest("[data-m]");if(c){f.m=c.dataset.m;f.limit=60;el.querySelectorAll("[data-m]").forEach(b=>b.setAttribute("aria-pressed",b===c));fill()}if(e.target.closest("[data-pm]")){f.limit+=100;fill()}});
-  el.addEventListener("change",e=>{if(e.target.id==="pb"){f.b=e.target.value;f.limit=60;fill();return}if(e.target.id==="pe"){f.e=e.target.value;f.limit=60;fill();return}if(e.target.type==="checkbox"){e.target.checked?pick.add(e.target.value):pick.delete(e.target.value);if(single&&pick.size){closeSheet();onDone([e.target.value])}else fill()}});
+  el.addEventListener("click",e=>{const pi=e.target.closest(".pinfo");if(pi){e.preventDefault();e.stopPropagation();exDetail(pi.dataset.n);return}const c=e.target.closest("[data-m]");if(c){f.m=c.dataset.m;f.limit=60;if(f.r&&f.r.split("|")[0]!==f.m)f.r="";const ps=el.querySelector("#pr");ps.innerHTML=regOpts(f);ps.parentElement.hidden=!(f.m&&REG[f.m]);el.querySelectorAll("[data-m]").forEach(b=>b.setAttribute("aria-pressed",b===c));fill()}if(e.target.closest("[data-pm]")){f.limit+=100;fill()}});
+  el.addEventListener("change",e=>{if(e.target.id==="pr"){f.r=e.target.value;f.limit=60;fill();return}if(e.target.id==="pb"){f.b=e.target.value;f.limit=60;fill();return}if(e.target.id==="pe"){f.e=e.target.value;f.limit=60;fill();return}if(e.target.type==="checkbox"){e.target.checked?pick.add(e.target.value):pick.delete(e.target.value);if(single&&pick.size){closeSheet();onDone([e.target.value])}else fill()}});
   if(btn)btn.onclick=()=>{if(!pick.size)return toast("Tick the exercises to add");closeSheet();onDone([...pick])};
   el.querySelector("#pnew").onclick=()=>customForm(f.q,n=>{pick.add(n);if(single){closeSheet();onDone([n])}else fill()});
   fill();
@@ -1988,7 +1989,7 @@ function routineEditor(id){
     if(t.dataset.r==="w")ex.sets[t.closest(".rset").dataset.j].w=num(t.value);
     if(t.dataset.r==="reps"){const s=ex.sets[t.closest(".rset").dataset.j],m=t.value.match(/^\s*(\d+)\s*[-–]\s*(\d+)\s*$/);if(m){s.lo=+m[1];s.hi=+m[2];delete s.r}else{s.r=num(t.value);delete s.lo;delete s.hi}}});
   el.addEventListener("change",e=>{const t=e.target;if(t.dataset.r==="rest")r.exercises[t.closest(".rex").dataset.i].rest=+t.value});
-  el.addEventListener("click",e=>{const b=e.target.closest("[data-r],[data-col]");if(!b)return;
+  el.addEventListener("click",e=>{const b=e.target.closest("[data-r],[data-col]");if(!b||b.matches("input,select,textarea"))return;
     if(b.dataset.col){r.color=b.dataset.col;draw();return}
     const box=b.closest(".rex"),i=box?+box.dataset.i:-1,a=b.dataset.r;
     if(a==="add")return picker(ns=>{for(const n of ns){const p=prevSets(n);r.exercises.push({name:n,rest:null,sets:(p.length?p:[{},{},{}]).map(s=>({w:num(s.w),r:num(s.r)}))})}draw()});
