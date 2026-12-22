@@ -337,6 +337,8 @@ svg.body text{font:600 9px Inter,sans-serif;fill:var(--mute)}
 .swatches button[data-acc]{width:40px;height:40px;border-radius:50%;border:3px solid transparent}.swatches button[data-acc][aria-pressed=true]{border-color:var(--fg,#fff);outline:2px solid var(--acc)}
 .fin .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.fin .tile{padding:12px 10px;margin:0}.fin .tile b{font-size:22px;white-space:nowrap}.fin .tile span{font-size:12px}
 .fin .li{padding-block:8px}.finbtns{display:grid;gap:8px;margin-top:12px}.finbtns .btn{width:100%;margin:0}
+.rol .ro{display:flex;align-items:center;gap:10px;padding:8px 4px;background:var(--card,inherit);transition:transform .15s}.rol .ro.dragging{transition:none;z-index:5;position:relative;box-shadow:0 10px 24px rgb(0 0 0/.35);border-radius:12px}
+.rol .rn{width:22px;text-align:center;font-weight:700;color:var(--mute,#888)}.rol .drag{margin-inline-start:auto;font-size:26px;padding:10px 12px}
 </style>
 </head>
 <body>
@@ -2042,13 +2044,24 @@ function routineView(id){
 }
 
 /* ---------- routine editor ---------- */
+function reorderSheet(names,done){let ord=names.map((_,k)=>k);
+  const el=sheet(head("Reorder",`<button class="btn p sm" id="rodone">Done</button>`)+`<p class="small mute" dir="rtl" style="margin-top:0">امسك ⠿ واسحب التمرين لفوق أو تحت.</p><div class="list rol"></div>`);
+  const L=el.querySelector(".rol");
+  const paint=()=>{L.innerHTML=ord.map((k,p)=>`<div class="li ro" data-p="${p}"><span class="rn">${p+1}</span><span class="mini">${thumb(names[k])}</span><span class="sp t">${esc(dnm(names[k]))}</span><span class="drag" aria-label="Drag">⠿</span></div>`).join("")};paint();
+  L.addEventListener("pointerdown",e=>{const hd=e.target.closest(".drag");if(!hd)return;e.preventDefault();const row=hd.closest(".ro"),from=+row.dataset.p,y0=e.clientY,rows=[...L.children],H=row.getBoundingClientRect().height+2;let to=from;
+    hd.setPointerCapture(e.pointerId);row.classList.add("dragging");
+    const mv=ev=>{const dy=ev.clientY-y0;row.style.transform=`translateY(${dy}px)`;to=Math.max(0,Math.min(rows.length-1,from+Math.round(dy/H)));
+      rows.forEach((o,k)=>{if(o===row)return;o.style.transform=k>from&&k<=to?`translateY(${-H}px)`:k<from&&k>=to?`translateY(${H}px)`:""})};
+    const up=()=>{hd.removeEventListener("pointermove",mv);hd.removeEventListener("pointerup",up);hd.removeEventListener("pointercancel",up);if(to!==from){const [m]=ord.splice(from,1);ord.splice(to,0,m)}paint()};
+    hd.addEventListener("pointermove",mv);hd.addEventListener("pointerup",up);hd.addEventListener("pointercancel",up)});
+  el.querySelector("#rodone").onclick=()=>{closeSheet();done(ord)}}
 function routineEditor(id){
   const isNew=!id;id=id||uid();
   const r=clone(S.routines[id]||{title:"",color:COLORS[Object.keys(S.routines).length%COLORS.length],order:Object.keys(S.routines).length,exercises:[]});
   const el=sheet(head(isNew?"New routine":"Edit routine",`<button class="btn p sm" id="rsave">Save</button>`)+`<div id="rbody"></div>`,{full:true});
   const draw=()=>{el.querySelector("#rbody").innerHTML=`<label class="lbl" for="rt">Name</label><input id="rt" value="${esc(r.title)}" placeholder="e.g. Push day">
     <span class="lbl">Colour</span><div class="swatches">${COLORS.map(c=>`<button data-col="${c}" style="background:${c}" aria-pressed="${r.color===c}" aria-label="Colour ${c}"></button>`).join("")}</div>
-    <span class="lbl">Exercises</span>
+    <div class="row" style="justify-content:space-between;align-items:center"><span class="lbl">Exercises</span>${r.exercises.length>1?`<button class="btn sm" data-r="reorder">↕ Reorder</button>`:""}</div>
     ${r.exercises.map((e,i)=>`<div class="rex" data-i="${i}"><div class="row" style="flex-wrap:nowrap"><span class="drag" data-r="drag" aria-label="Drag to reorder" title="Drag to reorder">⠿</span><span class="mini">${thumb(e.name)}</span><b class="sp">${esc(dnm(e.name))}</b>
       <button class="iconbtn" data-r="repl" aria-label="Replace exercise" title="Replace">⇄</button><button class="iconbtn" data-r="up" aria-label="Move up">↑</button><button class="iconbtn" data-r="down" aria-label="Move down">↓</button><button class="iconbtn" data-r="del" aria-label="Remove">${IC.close}</button></div>
       <div class="row small mute" style="margin-top:8px"><label for="rr${i}">Rest</label><select id="rr${i}" data-r="rest" style="width:auto">${[0,30,45,60,75,90,120,150,180,240,300].map(s=>`<option value="${s}" ${(e.rest??S.settings.rest)===s?"selected":""}>${s?clk(s):"Off"}</option>`).join("")}</select></div>
@@ -2060,16 +2073,11 @@ function routineEditor(id){
   el.addEventListener("input",e=>{const t=e.target;if(t.id==="rt")r.title=t.value;const box=t.closest(".rex");if(!box)return;const ex=r.exercises[box.dataset.i];
     if(t.dataset.r==="w")ex.sets[t.closest(".rset").dataset.j].w=num(t.value);
     if(t.dataset.r==="reps"){const s=ex.sets[t.closest(".rset").dataset.j],m=t.value.match(/^\s*(\d+)\s*[-–]\s*(\d+)\s*$/);if(m){s.lo=+m[1];s.hi=+m[2];delete s.r}else{s.r=num(t.value);delete s.lo;delete s.hi}}});
-  el.addEventListener("pointerdown",e=>{const hd=e.target.closest(".drag");if(!hd)return;e.preventDefault();const box=hd.closest(".rex"),from=+box.dataset.i,y0=e.clientY;let to=from;
-    hd.setPointerCapture(e.pointerId);box.classList.add("dragging");const boxes=[...el.querySelectorAll(".rex")];
-    const mv=ev=>{const dy=ev.clientY-y0;box.style.transform=`translateY(${dy}px)`;to=from;for(const [k,o] of boxes.entries()){if(o===box)continue;const r=o.getBoundingClientRect(),mid=r.top+r.height/2;if(k>from&&ev.clientY>mid)to=k;if(k<from&&ev.clientY<mid&&k<to)to=k}
-      if(ev.clientY<80)scrollBy?.(0,-8);const sc=el.querySelector(".sb,.sheetb")||el;if(ev.clientY<120)sc.scrollTop-=10;if(ev.clientY>innerHeight-120)sc.scrollTop+=10};
-    const up=()=>{hd.removeEventListener("pointermove",mv);hd.removeEventListener("pointerup",up);hd.removeEventListener("pointercancel",up);box.classList.remove("dragging");box.style.transform="";if(to!==from){const [m]=r.exercises.splice(from,1);r.exercises.splice(to,0,m);ssTidy(r.exercises)}draw()};
-    hd.addEventListener("pointermove",mv);hd.addEventListener("pointerup",up);hd.addEventListener("pointercancel",up)});
   el.addEventListener("change",e=>{const t=e.target;if(t.dataset.r==="rest")r.exercises[t.closest(".rex").dataset.i].rest=+t.value});
   el.addEventListener("click",e=>{const b=e.target.closest("[data-r],[data-col]");if(!b||b.matches("input,select,textarea"))return;
     if(b.dataset.col){r.color=b.dataset.col;draw();return}
-    const box=b.closest(".rex"),i=box?+box.dataset.i:-1,a=b.dataset.r;if(a==="drag")return;
+    const box=b.closest(".rex"),i=box?+box.dataset.i:-1,a=b.dataset.r;
+    if(a==="drag"||a==="reorder")return reorderSheet(r.exercises.map(e=>e.name),ord=>{const old=r.exercises.slice();r.exercises=ord.map(k=>old[k]);ssTidy(r.exercises);draw()});
     if(a==="add")return picker(ns=>{for(const n of ns){const p=prevSets(n);r.exercises.push({name:n,rest:null,sets:(p.length?p:[{},{},{}]).map(s=>({w:num(s.w),r:num(s.r)}))})}draw()});
     if(a==="repl"){const old=r.exercises[i];return replaceFlow(old.name,(n,keep)=>{r.exercises[i]=keep?{...old,name:n}:freshRoutineEx(n,old);draw()})}
     if(a==="up"&&i>0)[r.exercises[i-1],r.exercises[i]]=[r.exercises[i],r.exercises[i-1]];
