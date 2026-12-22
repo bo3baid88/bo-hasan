@@ -265,6 +265,15 @@ svg.body text{font:600 9px Inter,sans-serif;fill:var(--mute)}
 .plates .bar{width:70px;height:10px;background:var(--mute);border-radius:3px}
 
 .pgov{align-items:stretch;background:var(--bg);animation:none}
+.aicard{display:flex;gap:14px;align-items:center;width:100%;text-align:start;padding:14px 16px;margin:12px 0 0;cursor:pointer;font:inherit;color:inherit}
+.aiic{font-size:30px;line-height:1}
+.ai .lst{margin:6px 0 0;padding-inline-start:20px}.ai .lst li{margin:4px 0}
+.ai .mus{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.ai .mus span{padding:4px 10px;border-radius:99px;font-size:13px;background:var(--line,#eee)}
+.ai .mus span.p{background:var(--acc);color:#fff}
+.ai .aiimg{width:100%;max-height:300px;object-fit:contain;border-radius:14px;background:#fff;margin-top:10px}
+.ai .ans{white-space:pre-wrap;line-height:1.7}
+.ai .q{background:var(--acc);color:#fff;border-radius:14px;padding:8px 12px;margin:10px 0 4px}
 .sh.pg{max-width:none;width:100%;height:100vh;height:100dvh;max-height:none;border-radius:0;padding:0 0 calc(30px + env(safe-area-inset-bottom));animation:pgin .2s ease-out}
 @keyframes pgin{from{transform:translateX(30px);opacity:.5}}
 .pgh{position:sticky;top:0;z-index:3;background:var(--bg);display:flex;align-items:center;gap:6px;padding:calc(env(safe-area-inset-top) + 8px) 12px 4px}
@@ -606,6 +615,7 @@ function vHome(){
       <div class="card stat"><b>${kshort(vol)}</b><span>kg this week${ch!=null?` <em class="${ch>=0?"up":"down"}">${ch>=0?"+":""}${ch}%</em>`:""}</span></div>
       <div class="card stat"><b>${streakWeeks()}</b><span>week streak</span></div>
     </div>
+    <button class="card aicard" data-act="ai-scan"><span class="aiic">🤖</span><span dir="rtl" lang="ar"><b>تعرّف على جهاز</b><br><span class="small mute">صوّر أي جهاز ويشرح لك العضلات وطريقة الأداء</span></span></button>
     <div class="sec"><h2>Muscle recovery</h2><span class="small mute">last 6 days</span></div>
     <div class="card rec"><div>${figs(m=>{const l=rec.lvl(m);return l?" h"+l:""})}</div>
       <ul><li><i style="background:var(--acc)"></i><div><b>Recovering</b><span>${tired.length?esc(tired.join(", ")):"Nothing trained in the last 2 days"}</span></div></li>
@@ -866,7 +876,7 @@ function drawCharts(sel="#pchart",nm=PX,mt=PM){
 let EF={q:"",m:"",e:"",b:"",limit:60};
 const brandOpts=v=>`<option value="">All brands</option><option value="-" ${v==="-"?"selected":""}>General (no brand)</option>${BRANDS.map(b=>`<option ${v===b?"selected":""}>${esc(b)}</option>`).join("")}`;
 function vLibrary(){
-  return ph("Library",`<button class="btn sm" data-act="custom-new">+ Custom</button>`)+`<div class="wrap">
+  return ph("Library",`<button class="btn sm" data-act="ai-scan">🤖 AI</button> <button class="btn sm" data-act="custom-new">+ Custom</button>`)+`<div class="wrap">
   <div class="sbox">${IC.search}<input id="exq" type="search" placeholder="Search ${Object.keys(exMap()).length} exercises and machines" value="${esc(EF.q)}" aria-label="Search exercises"></div>
   <div class="filters scroll" id="mchips"><button class="chip" data-act="fm" data-m="" aria-pressed="${!EF.m}">All</button>${MUSCLES.map(m=>`<button class="chip" data-act="fm" data-m="${esc(m)}" aria-pressed="${EF.m===m}">${esc(m)}</button>`).join("")}</div>
   <div class="row" style="flex-wrap:nowrap;margin-top:6px"><select id="exb" aria-label="Brand">${brandOpts(EF.b)}</select><select id="exe" aria-label="Equipment"><option value="">All equipment</option>${EQUIP.map(e=>`<option ${EF.e===e?"selected":""}>${e}</option>`).join("")}</select></div>
@@ -1589,6 +1599,137 @@ function renameEx(o,nw){
   else{const orig=x.on||o,ren={...(st.ren||{})};if(nw===orig)delete ren[orig];else ren[orig]=nw;st.ren=ren}
   put("meta/settings",clone(st));EXM=null;IDX=null;for(const k in HAYC)delete HAYC[k];saveLocal();
 }
+
+/* ---------- AI: identify a machine from a photo ---------- */
+const AIK="bh.aikey",AIH="bh.aihist";
+let AIE;
+function aiEngine(){if(AIE)return AIE;AIE=(async()=>{if(window.claude&&window.claude.use){try{const s=await window.claude.use("sample");if(s)return{kind:"claude",s}}catch(e){}return{kind:"none",claude:1}}let k="";try{k=localStorage.getItem(AIK)||""}catch(e){}return k?{kind:"api",k}:{kind:"none"}})();return AIE}
+const aiPrompt=note=>`You are an experienced strength coach. The user photographed a piece of gym equipment (or an exercise). Identify it and teach them how to use it.
+Write every field ending in _ar in simple Gulf Arabic. Keep technical terms (muscle names, parts such as seat, pad, handle, cable, foot plate, grip names) in English inside the Arabic text.
+If a brand logo or model code is visible, give it; otherwise leave brand empty. Never invent a model code.
+Reply with ONLY one JSON object, no markdown, in this shape:
+{"ok":true,"name":"common English name of the machine or exercise","brand":"","confidence":"high|medium|low","kind":"selectorized|plate-loaded|cable|free weight|bench|cardio|other","primary":["anatomical English muscle names"],"secondary":["..."],"muscle":"one of: ${MUSCLES.join(", ")}","muscles2":["zero or more of the same list"],"equip":"one of: ${EQUIP.join(", ")}","exercises":["English names of the exercises this machine is used for, most common first"],"summary_ar":"2-3 sentences: what it is and what it trains","setup_ar":["how to set seat, pads, handles, weight before starting"],"steps_ar":["execution steps"],"focus_ar":["how to shift emphasis to a specific muscle, e.g. grip, foot or seat changes"],"mistakes_ar":["common mistakes"],"tips_ar":["coaching tips, breathing, tempo, rep range"],"search":["3-6 short English keywords to find it in an exercise library"]}
+If the photo is not gym equipment or an exercise, set ok to false and explain in summary_ar.${note?`
+The user's question or note: ${note}`:""}`;
+function aiParse(t){const a=t.indexOf("{"),b=t.lastIndexOf("}");if(a<0||b<a)throw new Error("Unexpected answer");return JSON.parse(t.slice(a,b+1))}
+async function aiCall(eng,msgs,img){
+  if(eng.kind==="claude"){
+    const r=await eng.s(msgs,{images:[img.blob],modelTier:"complex"});return r.text||"";
+  }
+  const m=msgs.map((x,i)=>i===0?{role:"user",content:[{type:"image",source:{type:"base64",media_type:"image/jpeg",data:img.b64}},{type:"text",text:x.content}]}:x);
+  const res=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":eng.k,"anthropic-version":"2026-10-21","anthropic-beta":"server-side-fallback-2026-07-01","anthropic-dangerous-direct-browser-access":"true"},
+    body:JSON.stringify({model:"claude-opus-5-6",max_tokens:16000,fallbacks:"default",output_config:{effort:"medium"},messages:m})});
+  let j={};try{j=await res.json()}catch(e){}
+  if(!res.ok){const e=new Error((j.error&&j.error.message)||("HTTP "+res.status));e.status=res.status;throw e}
+  if(j.stop_reason==="refusal")throw new Error("رفض الطلب، جرّب صورة ثانية");
+  return(j.content||[]).filter(c=>c.type==="text").map(c=>c.text).join("");
+}
+async function aiPrep(file,max){
+  const bm=await createImageBitmap(file);const sc=Math.min(1,max/Math.max(bm.width,bm.height));
+  const cv=document.createElement("canvas");cv.width=Math.round(bm.width*sc);cv.height=Math.round(bm.height*sc);cv.getContext("2d").drawImage(bm,0,0,cv.width,cv.height);
+  const blob=await new Promise(r=>cv.toBlob(r,"image/jpeg",.85));const url=cv.toDataURL("image/jpeg",.85);
+  return{blob,b64:url.split(",")[1],url};
+}
+const aiHist=()=>{try{return JSON.parse(localStorage.getItem(AIH)||"[]")}catch(e){return[]}};
+function aiSave(it){let a=aiHist().filter(x=>x.id!==it.id);a.unshift(it);a=a.slice(0,12);for(;;){try{localStorage.setItem(AIH,JSON.stringify(a));break}catch(e){if(!a.length)break;a.pop()}}}
+function aiMatches(r){
+  const sc={},M=exMap(),add=(n,w)=>{sc[n]=(sc[n]||0)+w};
+  const qs=[r.name,...(r.exercises||[]),...(r.search||[])].filter(Boolean).map(s=>String(s));
+  qs.forEach((q,qi)=>{const w=qi===0?3:qi<=(r.exercises||[]).length?2:1;filterEx({q:q.replace(/[()]/g," "),m:"",e:"",b:""}).slice(0,25).forEach((x,i)=>add(x.n,w*(1-i/40)))});
+  if(r.brand){const b=String(r.brand).toLowerCase();for(const n in sc)if(n.toLowerCase().includes(b.split(" ")[0]))sc[n]+=2}
+  return Object.entries(sc).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([n])=>M[n]).filter(Boolean);
+}
+function aiScan(){
+  const st={img:null,r:null,msgs:[],chat:[],busy:false,id:null};
+  const el=sheet(`<div class="pgh"><button class="iconbtn" data-x="1" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><h2>🤖 تعرّف على جهاز</h2></div><div class="pgb ai" dir="rtl" lang="ar" style="padding:0 16px"><div id="aib"></div></div>`,{page:true});
+  el.querySelector("[data-x]").onclick=closeSheet;
+  const box=el.querySelector("#aib");
+  const L=(t,a)=>a&&a.length?`<div class="card" style="padding:14px 16px;margin-top:12px"><h3 style="margin:0">${t}</h3><ol class="lst">${a.map(s=>`<li>${esc(s)}</li>`).join("")}</ol></div>`:"";
+  const conf={high:"متأكد",medium:"متأكد نوعاً ما",low:"غير متأكد"};
+  async function draw(){
+    const eng=await aiEngine();
+    if(eng.kind==="none"){
+      box.innerHTML=eng.claude?`<div class="card" style="padding:16px;margin-top:14px"><p>الخاصية تحتاج موافقتك على استخدام Claude في هالصفحة. سكّر الصفحة وافتحها مرة ثانية واضغط سماح.</p></div>`:
+      `<div class="card" style="padding:16px;margin-top:14px"><h3 style="margin-top:0">🔑 تشغيل الذكاء الاصطناعي</h3>
+      <p class="small">نسخة الجوال تحتاج مفتاح API من Anthropic عشان تكلّم Claude. التكلفة تقريباً سنتات قليلة لكل صورة، وتندفع من حساب الـ API (منفصل عن اشتراك Claude). المفتاح ينحفظ في جوالك بس، وما يدخل في ملف النسخة الاحتياطية.</p>
+      <p class="small">تجيبه من platform.claude.com ← API Keys ← Create Key.</p>
+      <input id="aik" type="password" dir="ltr" placeholder="sk-ant-..." autocomplete="off">
+      <button class="btn p big" id="aiks" style="margin-top:12px">احفظ المفتاح</button>
+      <p class="small mute">أو افتح نسخة التطبيق داخل Claude، هناك الخاصية تشتغل بدون مفتاح.</p></div>`;
+      const s=box.querySelector("#aiks");if(s)s.onclick=()=>{const v=box.querySelector("#aik").value.trim();if(!/^sk-ant-/.test(v))return toast("المفتاح لازم يبدأ بـ sk-ant-");try{localStorage.setItem(AIK,v)}catch(e){}AIE=null;draw()};
+      return;
+    }
+    const r=st.r,H=aiHist();
+    box.innerHTML=`
+      ${st.img?`<img class="aiimg" src="${st.img.url}" alt="">`:`<p style="margin-top:14px">صوّر أي جهاز في النادي، وبقولك وش اسمه، وأي عضلة يستهدف، وكيف تضبطه وتسوي التمرين صح.</p>`}
+      <div class="row" style="margin-top:12px;gap:8px"><button class="btn${st.img?"":" p"}" id="aicam" style="flex:1">📷 صوّر</button><button class="btn" id="aigal" style="flex:1">🖼️ من الصور</button></div>
+      <input type="file" id="aif1" accept="image/*" capture="environment" hidden><input type="file" id="aif2" accept="image/*" hidden>
+      ${st.img&&!r?`<label class="lbl" for="ainote">سؤالك (اختياري)</label><textarea id="ainote" rows="2" style="font:inherit;width:100%" placeholder="مثلاً: كيف أركّز على الصدر العلوي؟"></textarea>
+      <button class="btn p big" id="aigo" style="margin-top:12px" ${st.busy?"disabled":""}>${st.busy?"⏳ قاعد أحلّل الصورة…":"🤖 حلّل الجهاز"}</button>`:""}
+      ${r?aiRes(r):""}
+      ${r&&r.ok!==false?`<div class="card" style="padding:14px 16px;margin-top:12px"><h3 style="margin:0">💬 اسأل عن الجهاز</h3>
+        ${st.chat.map(c=>`<div class="q">${esc(c.q)}</div><div class="ans">${c.a==null?"⏳ …":esc(c.a)}</div>`).join("")}
+        <textarea id="aiq" rows="2" style="font:inherit;width:100%;margin-top:10px" placeholder="مثلاً: كم عدة وكم مجموعة؟"></textarea>
+        <button class="btn p" id="aiask" style="margin-top:8px" ${st.busy?"disabled":""}>اسأل</button></div>`:""}
+      ${!st.img&&H.length?`<div class="sec"><h2>تحليلاتك السابقة</h2></div><div class="card list">${H.map(x=>`<button class="li" data-h="${esc(x.id)}"><span class="mini"><img src="${x.th}" alt="" style="width:100%;height:100%;object-fit:cover"></span><span class="sp"><span class="t" dir="ltr">${esc(x.r.name||"")}</span><br><span class="s">${esc(new Date(x.id).toLocaleDateString("en-CA"))}</span></span></button>`).join("")}</div>`:""}
+      ${eng.kind==="api"?`<p class="small mute" style="margin-top:18px"><button class="btn sm" id="aikx">احذف مفتاح الـ API</button></p>`:""}`;
+    const pick=f=>()=>{const i=box.querySelector(f);i.value="";i.click()};
+    ["#aif1","#aif2"].forEach(f=>{const i=box.querySelector(f);i.onchange=async()=>{const fl=i.files&&i.files[0];if(!fl)return;try{st.file=fl;st.img=await aiPrep(fl,1400);st.r=null;st.chat=[];st.msgs=[];st.id=null;draw()}catch(e){toast("ما قدرت أفتح الصورة")}}});
+    box.querySelector("#aicam").onclick=pick("#aif1");box.querySelector("#aigal").onclick=pick("#aif2");
+    const go=box.querySelector("#aigo");if(go)go.onclick=async()=>{
+      if(st.busy)return;st.busy=true;const note=(box.querySelector("#ainote").value||"").trim();draw();
+      try{st.msgs=[{role:"user",content:aiPrompt(note)}];const t=await aiCall(eng,st.msgs,st.img);const res=aiParse(t);st.msgs.push({role:"assistant",content:JSON.stringify(res)});st.r=res;
+        st.id=Date.now();const th=await aiPrep(st.img.blob,420);aiSave({id:st.id,r:res,th:th.url})}
+      catch(e){console.warn(e);toast(e&&e.status===401?"المفتاح غلط":e&&e.code==="rate_limited"?"وصلت الحد، جرّب بعدين":"ما زبط التحليل: "+(e&&e.message||""))}
+      st.busy=false;draw();
+    };
+    const ask=box.querySelector("#aiask");if(ask)ask.onclick=async()=>{
+      const q=(box.querySelector("#aiq").value||"").trim();if(!q||st.busy)return;st.busy=true;const c={q,a:null};st.chat.push(c);draw();
+      try{const msgs=[...st.msgs,{role:"user",content:q+"\n\n(Answer in plain Gulf Arabic text, not JSON. Keep technical terms in English. Be concise.)"}];
+        const a=await aiCall(eng,msgs,st.img);c.a=a.trim();st.msgs=[...msgs,{role:"assistant",content:c.a}]}
+      catch(e){st.chat.pop();toast("ما زبط: "+(e&&e.message||""))}
+      st.busy=false;draw();
+    };
+    box.querySelectorAll("[data-h]").forEach(b=>b.onclick=async()=>{const x=aiHist().find(y=>String(y.id)===b.dataset.h);if(!x)return;
+      const bl=await (await fetch(x.th)).blob();st.img={blob:bl,b64:x.th.split(",")[1],url:x.th};st.file=bl;st.r=x.r;st.id=x.id;st.chat=[];st.msgs=[{role:"user",content:aiPrompt("")},{role:"assistant",content:JSON.stringify(x.r)}];draw()});
+    box.querySelectorAll(".li[data-n]").forEach(b=>b.onclick=()=>exDetail(b.dataset.n));
+    const ad=box.querySelector("#aiadd");if(ad)ad.onclick=()=>aiAdd(st);
+    const kx=box.querySelector("#aikx");if(kx)kx.onclick=()=>{if(!kx.dataset.sure){kx.dataset.sure=1;kx.textContent="اضغط مرة ثانية للتأكيد";return}try{localStorage.removeItem(AIK)}catch(e){}AIE=null;draw()};
+  }
+  function aiRes(r){
+    if(r.ok===false)return`<div class="card" style="padding:16px;margin-top:12px"><p>${esc(r.summary_ar||"ما قدرت أتعرّف على جهاز في الصورة.")}</p></div>`;
+    const mt=aiMatches(r);
+    return`<div class="card" style="padding:16px;margin-top:12px">
+      <h2 dir="ltr" style="margin:0;text-align:right">${esc(r.name||"")}</h2>
+      <p class="small mute" style="margin:4px 0 0">${[r.brand?`<bdi>${esc(r.brand)}</bdi>`:"",r.kind?`<bdi>${esc(r.kind)}</bdi>`:"",conf[r.confidence]||""].filter(Boolean).join(" · ")}</p>
+      <p>${esc(r.summary_ar||"")}</p>
+      <h3 style="margin:10px 0 0">🎯 العضلات</h3>
+      <div class="mus" dir="ltr">${(r.primary||[]).map(m=>`<span class="p">${esc(m)}</span>`).join("")}${(r.secondary||[]).map(m=>`<span>${esc(m)}</span>`).join("")}</div>
+      <p class="small mute" style="margin:6px 0 0">الأحمر: العضلة الأساسية. الرمادي: العضلات المساعدة.</p></div>
+      ${L("⚙️ التجهيز قبل ما تبدأ",r.setup_ar)}${L("💡 طريقة الأداء",r.steps_ar)}${L("🎯 كيف تركّز على عضلة معينة",r.focus_ar)}${L("⚠️ أخطاء شائعة",r.mistakes_ar)}${L("✅ نصائح",r.tips_ar)}
+      ${r.exercises&&r.exercises.length?`<div class="card" style="padding:14px 16px;margin-top:12px"><h3 style="margin:0">🏋️ تمارين تقدر تسويها عليه</h3><div class="mus" dir="ltr">${r.exercises.map(x=>`<span>${esc(x)}</span>`).join("")}</div></div>`:""}
+      <div class="sec"><h2>📚 من مكتبتك</h2></div>
+      ${mt.length?`<div class="card list" dir="ltr">${mt.map(x=>exRow(x)).join("")}</div>`:`<p class="small mute">ما لقيت تمرين قريب في مكتبتك.</p>`}
+      <button class="btn p big" id="aiadd" style="margin-top:12px">➕ أضفه لمكتبتي كتمرين جديد</button>
+      <p class="small mute">يتسجّل بالاسم والعضلات والشرح وصورتك، وتقدر تعدّل عليه بعدين من ✏️ عدّل.</p>
+      <p class="small mute">الشرح من الذكاء الاصطناعي، وممكن يغلط في اسم الجهاز أو الموديل.</p>`;
+  }
+  draw();
+}
+async function aiAdd(st){
+  const r=st.r;if(!r)return;const M=exMap();
+  let n=String(r.brand&&!String(r.name).toLowerCase().includes(String(r.brand).toLowerCase().split(" ")[0])?r.brand+" "+r.name:r.name||"New machine").replace(/\s+/g," ").trim();
+  if(M[n]){let i=2;while(M[n+" ("+i+")"])i++;n=n+" ("+i+")"}
+  const m=MUSCLES.includes(r.muscle)?r.muscle:"Full Body",e=EQUIP.includes(r.equip)?r.equip:"Machine";
+  const s=(r.muscles2||[]).filter(x=>MUSCLES.includes(x)&&x!==m);
+  const id=uid(),d={n,m,e,s};S.custom[id]=d;EXM=null;put("custom/"+id,d);
+  const k=pkey(n),ed={n,f:"",st:[...(r.setup_ar||[]),...(r.steps_ar||[])],tp:[...(r.focus_ar||[]),...(r.mistakes_ar||[]).map(x=>"⚠️ "+x),...(r.tips_ar||[])],note:r.summary_ar||""};
+  if(r.brand)ed.b=String(r.brand);
+  S.edits[k]=ed;put("edits/"+k,ed);EXM=null;
+  try{if(st.file&&(assets||!window.claude)){photoFor=n;await gotPhoto(st.file)}}catch(e){}
+  toast("انضاف لمكتبتك");softRender();fillExList();closeSheet();exDetail(n);
+}
+
 function exEdit(n){
   const k=pkey(n),old=edOf(n)||{};
   const orig=(()=>{const sv=S.edits[k];delete S.edits[k];EXM=null;const x=clone(exInfo(n)),hw=howTo(n),lp=!!libPhoto(n);if(sv)S.edits[k]=sv;EXM=null;return{x,hw,lp}})();
@@ -1879,6 +2020,7 @@ document.addEventListener("click",e=>{
   case"fm":EF.m=b.dataset.m;EF.limit=60;document.querySelectorAll("#mchips .chip").forEach(c=>c.setAttribute("aria-pressed",c===b));fillExList();break;
   case"more":EF.limit+=100;fillExList();break;
   case"custom-new":customForm(EF.q);break;
+  case"ai-scan":aiScan();break;
   case"custom-del":if(b.dataset.sure){delete S.custom[b.dataset.id];EXM=null;put("custom/"+b.dataset.id,null);closeSheet();softRender();fillExList()}else{b.dataset.sure=1;b.textContent="Tap again to delete"}break;
   }
 });
