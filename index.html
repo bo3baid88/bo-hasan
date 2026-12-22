@@ -957,7 +957,7 @@ const HAYC={};function hay(x){if(HAYC[x.n])return HAYC[x.n];let h=(x.n+" "+x.m+"
 function filterEx(f){
   const H=idx(),q=f.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
   return Object.values(exMap()).filter(x=>(!f.m||x.m===f.m)&&(!f.r||regMatch(x,f.r))&&(!f.e||x.e===f.e)&&(!f.b||(f.b==="-"?!x.b:x.b===f.b))&&q.every(w=>hay(x).includes(w)))
-    .sort((a,b)=>(H[b.n]?.length||0)-(H[a.n]?.length||0)||a.n.localeCompare(b.n));
+    .map(x=>[x,dnm(x.n)]).sort(([a,da],[b,db])=>(H[b.n]?.length||0)-(H[a.n]?.length||0)||da.localeCompare(db,"en",{sensitivity:"base"})).map(p=>p[0]);
 }
 function exRow(x,pick){
   const n=idx()[x.n]?.length||0;
