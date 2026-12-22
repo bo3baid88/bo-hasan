@@ -335,6 +335,8 @@ svg.body text{font:600 9px Inter,sans-serif;fill:var(--mute)}
 .rex.dragging{position:relative;z-index:5;box-shadow:0 12px 30px rgb(0 0 0/.35);opacity:.95}
 .bkcard{display:flex;align-items:center;gap:12px;padding:14px 16px}.bkcard>span:first-child{font-size:26px}
 .swatches button[data-acc]{width:40px;height:40px;border-radius:50%;border:3px solid transparent}.swatches button[data-acc][aria-pressed=true]{border-color:var(--fg,#fff);outline:2px solid var(--acc)}
+.fin .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.fin .tile{padding:12px 10px;margin:0}.fin .tile b{font-size:22px;white-space:nowrap}.fin .tile span{font-size:12px}
+.fin .li{padding-block:8px}.finbtns{display:grid;gap:8px;margin-top:12px}.finbtns .btn{width:100%;margin:0}
 </style>
 </head>
 <body>
@@ -800,13 +802,13 @@ function finishSheet(){
     else if(old.be&&n.be>old.be+.05)prs.push(`${esc(dnm(ex.name))}: ${esc(setStr(n.best))}, est. 1RM ${fw(Math.round(n.be*10)/10)} kg`)}
   const vol=done.reduce((v,e)=>v+(isCardio(e.name)?0:sstat(e.sets).v),0),sets=done.reduce((n,e)=>n+e.sets.length,0);
   const skipped=a.exercises.reduce((n,e)=>n+e.sets.filter(s=>!s.done).length,0);
-  sheet(head("Great work")+`
+  sheet(head("Great work")+`<div class="fin">
     <div class="tiles"><div class="card tile"><b>${dur(Date.now()-a.start)}</b><span>duration</span></div><div class="card tile"><b>${kg(vol)}</b><span>volume</span></div><div class="card tile"><b>${sets}</b><span>sets done</span></div></div>
     ${prs.length?`<div class="prbox"><b>${prs.length} new record${prs.length>1?"s":""}</b><ul>${prs.map(p=>`<li>${p}</li>`).join("")}</ul></div>`:""}
     ${skipped?`<p class="small mute">${skipped} unticked set${skipped>1?"s":""} will not be saved.</p>`:""}
     ${a.routineId&&S.routines[a.routineId]?`<label class="li"><input type="checkbox" id="updr" checked><span><span class="t">Update routine targets</span><br><span class="s">Next time, ${esc(S.routines[a.routineId].title)} starts from today's weights and reps</span></span></label>`:""}
-    <div class="row" style="margin-top:16px"><button class="btn p big" data-act="save-workout">Save workout</button><button class="btn big" data-act="close">Keep training</button></div>
-    <button class="btn big danger" data-act="discard" style="margin-top:10px"><span>Discard workout</span></button><p class="small mute" dir="rtl" style="text-align:center;margin-top:6px">يلغي التمرين كأنه ما صار: ما ينحفظ ولا يتغيّر الروتين ولا الأرقام.</p>`);
+    <div class="finbtns"><button class="btn p big" data-act="save-workout">Save workout</button><button class="btn big" data-act="close">Keep training</button><button class="btn big danger" data-act="discard">Discard workout</button></div>
+    <p class="small mute" dir="rtl" style="text-align:center;margin:6px 0 0">Discard: يلغي التمرين كأنه ما صار، ما ينحفظ ولا يتغيّر الروتين ولا الأرقام.</p></div>`);
 }
 function saveWorkout(){
   const a=S.active,upd=$("#updr")?.checked,exercises=doneExercises();
