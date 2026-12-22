@@ -274,6 +274,12 @@ svg.body text{font:600 9px Inter,sans-serif;fill:var(--mute)}
 .ai .aiimg{width:100%;max-height:300px;object-fit:contain;border-radius:14px;background:#fff;margin-top:10px}
 .ai .ans{white-space:pre-wrap;line-height:1.7}
 .ai .q{background:var(--acc);color:#fff;border-radius:14px;padding:8px 12px;margin:10px 0 4px}
+.altrow{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 10px;margin:0 -16px;padding-inline:16px;scroll-padding-inline:16px;-webkit-overflow-scrolling:touch}
+.altc{flex:none;width:136px;scroll-snap-align:start;display:flex;flex-direction:column;text-align:left;background:var(--card);border:1px solid var(--line,rgb(0 0 0/.06));border-radius:16px;padding:8px;font:inherit;color:inherit;cursor:pointer}
+.altt{display:block;width:118px;height:118px;border-radius:12px;overflow:hidden;background:#fff}
+.altt img,.altt video{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}.altt svg{width:100%;height:100%}
+.altn{font-weight:600;font-size:13px;line-height:1.25;margin-top:8px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.5em}
+.alts{font-size:11.5px;color:var(--mute,#888);margin-top:3px}
 .sh.pg{max-width:none;width:100%;height:100vh;height:100dvh;max-height:none;border-radius:0;padding:0 0 calc(30px + env(safe-area-inset-bottom));animation:pgin .2s ease-out}
 @keyframes pgin{from{transform:translateX(30px);opacity:.5}}
 .pgh{position:sticky;top:0;z-index:3;background:var(--bg);display:flex;align-items:center;gap:6px;padding:calc(env(safe-area-inset-top) + 8px) 12px 4px}
@@ -1591,10 +1597,10 @@ function altsFor(name){
 }
 function altSection(name){
   const a=altsFor(name);if(!a.length)return"";
-  const rows=a.map((y,i)=>`<div class="altr"${i>=8?" hidden":""}>${exRow(y)}</div>`).join("");
+  const H=idx();const rows=a.map(y=>`<button class="altc" data-act="info" data-n="${esc(y.n)}"><span class="altt">${thumb(y.n,1)}</span><span class="altn">${esc(y.n)}</span><span class="alts">${esc(y.e)}${H[y.n]?` · ${H[y.n].length}×`:""}</span></button>`).join("");
   return`<h3 class="pgsec" dir="rtl" lang="ar" style="text-align:right">🔄 تمارين بديلة <span class="small mute" dir="ltr">Alternative Exercises</span></h3>
     <p class="small mute ar" dir="rtl" style="margin:-4px 2px 8px">تمارين تشتغل على نفس العضلة وبحركة قريبة، بأجهزة وأدوات مختلفة.</p>
-    <div class="card list" id="alts">${rows}</div>${a.length>8?`<button class="btn" data-act="alt-more" style="margin:10px 0;width:100%">اعرض أكثر (${a.length-8})</button>`:""}`;
+    <div class="altrow scroll" id="alts" dir="ltr">${rows}</div>`;
 }
 
 function exDetail(name,tab){
