@@ -805,7 +805,8 @@ function finishSheet(){
     ${prs.length?`<div class="prbox"><b>${prs.length} new record${prs.length>1?"s":""}</b><ul>${prs.map(p=>`<li>${p}</li>`).join("")}</ul></div>`:""}
     ${skipped?`<p class="small mute">${skipped} unticked set${skipped>1?"s":""} will not be saved.</p>`:""}
     ${a.routineId&&S.routines[a.routineId]?`<label class="li"><input type="checkbox" id="updr" checked><span><span class="t">Update routine targets</span><br><span class="s">Next time, ${esc(S.routines[a.routineId].title)} starts from today's weights and reps</span></span></label>`:""}
-    <div class="row" style="margin-top:16px"><button class="btn p big" data-act="save-workout">Save workout</button><button class="btn big" data-act="close">Keep training</button></div>`);
+    <div class="row" style="margin-top:16px"><button class="btn p big" data-act="save-workout">Save workout</button><button class="btn big" data-act="close">Keep training</button></div>
+    <button class="btn big danger" data-act="discard" style="margin-top:10px"><span>Discard workout</span></button><p class="small mute" dir="rtl" style="text-align:center;margin-top:6px">يلغي التمرين كأنه ما صار: ما ينحفظ ولا يتغيّر الروتين ولا الأرقام.</p>`);
 }
 function saveWorkout(){
   const a=S.active,upd=$("#updr")?.checked,exercises=doneExercises();
@@ -2256,7 +2257,7 @@ document.addEventListener("click",e=>{
   case"zoom":zoom(b.dataset.src);break;
   case"finish":finishSheet();break;
   case"save-workout":saveWorkout();break;
-  case"discard":if(b.dataset.sure){S.active=null;stopTimer();saveActive();location.hash="#home";toast("Workout discarded")}else{b.dataset.sure=1;b.textContent="Tap again to discard"}break;
+  case"discard":if(b.dataset.sure){S.active=null;stopTimer();saveActive();while(sheets.length)closeSheet();location.hash="#home";if(view==="home")render();toast("Workout discarded")}else{b.dataset.sure=1;b.textContent="Tap again to discard"}break;
   case"discard-now":closeSheet();S.active=null;stopTimer();saveActive();location.hash="#home";break;
   case"t-15":if(S.timer){S.timer.end-=15e3;S.timer.total=Math.max(1,S.timer.total-15);schedBeep((S.timer.end-Date.now())/1000);tick()}break;
   case"t+15":if(S.timer){S.timer.end+=15e3;S.timer.total+=15;S.timer.fired=false;schedBeep((S.timer.end-Date.now())/1000);tick()}break;
