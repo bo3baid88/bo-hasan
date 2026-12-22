@@ -883,17 +883,17 @@ let EF={q:"",m:"",e:"",b:"",r:"",limit:60};
 /* ---------- muscle areas (region filter) ---------- */
 const RX=(re)=>(s)=>re.test(s);
 const REG={
- "Chest":[["upper","Upper chest · علوي"],["middle","Mid / flat chest · مستوي"],["lower","Lower chest · سفلي"]],
- "Shoulders":[["front","Front delts · أمامي"],["side","Side delts · جانبي"],["rear","Rear delts · خلفي"]],
- "Back (Lats)":[["vertical","Pulldowns & pull-ups · سحب عمودي"],["horizontal","Rows · تجديف"],["straight","Pullovers & straight-arm · ذراع مستقيمة"]],
- "Upper Back":[["rows","Rows · تجديف"],["fly","Face pulls, raises & others · غيرها"]],
- "Biceps":[["long","Long head · الرأس الطويل"],["short","Short head · الرأس القصير"],["brach","Brachialis (hammer) · البراكياليس"],["both","Standard curls · الرأسين"]],
- "Triceps":[["long","Long head · الرأس الطويل"],["lateral","Lateral head · الرأس الجانبي"],["medial","Medial head · الرأس الإنسي"],["general","Compound · مركّب"]],
- "Quads":[["iso","Leg extension · عزل"],["squat","Squats & leg press · سكوات وضغط"],["lunge","Lunges & split squats · طعنات"]],
- "Hamstrings":[["knee","Leg curls · ثني الركبة"],["hip","RDL & hip hinge · مفصل الورك"]],
- "Glutes":[["thrust","Hip thrust & bridge · رفع الحوض"],["kick","Kickback & hip extension · ركل"],["med","Abduction (glute med) · الأوسط"],["compound","Squats & lunges · مركّب"]],
- "Calves":[["gastro","Standing (gastrocnemius) · واقف"],["soleus","Seated (soleus) · جالس"]],
- "Abs":[["upper","Upper abs · علوي"],["lower","Lower abs · سفلي"],["core","Planks & core · ثبات"]]
+ "Chest":[["upper","Upper chest"],["middle","Mid / flat chest"],["lower","Lower chest"]],
+ "Shoulders":[["front","Front delts"],["side","Side delts"],["rear","Rear delts"]],
+ "Back (Lats)":[["vertical","Pulldowns & pull-ups"],["horizontal","Rows"],["straight","Pullovers & straight-arm"]],
+ "Upper Back":[["rows","Rows"],["fly","Face pulls, raises & others"]],
+ "Biceps":[["long","Long head"],["short","Short head"],["brach","Brachialis (hammer)"],["both","Standard curls"]],
+ "Triceps":[["long","Long head"],["lateral","Lateral head"],["medial","Medial head"],["general","Compound"]],
+ "Quads":[["iso","Leg extension"],["squat","Squats & leg press"],["lunge","Lunges & split squats"]],
+ "Hamstrings":[["knee","Leg curls"],["hip","RDL & hip hinge"]],
+ "Glutes":[["thrust","Hip thrust & bridge"],["kick","Kickback & hip extension"],["med","Abduction (glute med)"],["compound","Squats & lunges"]],
+ "Calves":[["gastro","Standing (gastrocnemius)"],["soleus","Seated (soleus)"]],
+ "Abs":[["upper","Upper abs"],["lower","Lower abs"],["core","Planks & core"]]
 };
 function regOf(x){
   const s=onm(x.n).toLowerCase(),c=x.k&&PHOTOS[x.k],P=new Set(c&&c.mu&&!x.mo&&ANAT.mu?c.mu[0].map(i=>ANAT.mu[i][0]):[]),m=x.m,o=new Set();
@@ -932,19 +932,17 @@ function regOf(x){
 const RGC=new Map();const regs=x=>{let r=RGC.get(x.n);if(!r){r=regOf(x);RGC.set(x.n,r)}return r};
 function regMatch(x,r){if(!r)return true;const [m,k]=r.split("|");if(k==="rear"&&x.m==="Upper Back"){return regs(x).has("fly")}return x.m===m&&regs(x).has(k)}
 function regOpts(){
-  const ms=EF.m?(REG[EF.m]?[EF.m]:[]):Object.keys(REG);
-  if(!ms.length)return`<option value="">🎯 No areas for this muscle</option>`;
-  const op=m=>REG[m].map(([k,l])=>`<option value="${esc(m+"|"+k)}" ${EF.r===m+"|"+k?"selected":""}>${esc(l)}</option>`).join("");
-  return`<option value="">🎯 All muscle areas · كل المناطق</option>`+(EF.m?op(EF.m):ms.map(m=>`<optgroup label="${esc(m)}">${op(m)}</optgroup>`).join(""));
+  if(!EF.m||!REG[EF.m])return`<option value="">All areas</option>`;
+  return`<option value="">All ${esc(EF.m)} areas</option>`+REG[EF.m].map(([k,l])=>`<option value="${esc(EF.m+"|"+k)}" ${EF.r===EF.m+"|"+k?"selected":""}>${esc(l)}</option>`).join("");
 }
-function fillReg(){const s=$("#exr");if(!s)return;s.innerHTML=regOpts();s.disabled=!!EF.m&&!REG[EF.m]}
+function fillReg(){const s=$("#exr");if(!s)return;s.innerHTML=regOpts();s.parentElement.hidden=!(EF.m&&REG[EF.m])}
 
 const brandOpts=v=>`<option value="">All brands</option><option value="-" ${v==="-"?"selected":""}>General (no brand)</option>${BRANDS.map(b=>`<option ${v===b?"selected":""}>${esc(b)}</option>`).join("")}`;
 function vLibrary(){
   return ph("Library",`<button class="btn sm" data-act="ai-scan">🤖 AI</button> <button class="btn sm" data-act="custom-new">+ Custom</button>`)+`<div class="wrap">
   <div class="sbox">${IC.search}<input id="exq" type="search" placeholder="Search ${Object.keys(exMap()).length} exercises and machines" value="${esc(EF.q)}" aria-label="Search exercises"></div>
   <div class="filters scroll" id="mchips"><button class="chip" data-act="fm" data-m="" aria-pressed="${!EF.m}">All</button>${MUSCLES.map(m=>`<button class="chip" data-act="fm" data-m="${esc(m)}" aria-pressed="${EF.m===m}">${esc(m)}</button>`).join("")}</div>
-  <div class="row" style="flex-wrap:nowrap;margin-top:6px"><select id="exb" aria-label="Brand">${brandOpts(EF.b)}</select><select id="exe" aria-label="Equipment"><option value="">All equipment</option>${EQUIP.map(e=>`<option ${EF.e===e?"selected":""}>${e}</option>`).join("")}</select></div><div class="row" style="margin-top:6px"><select id="exr" aria-label="Muscle area" style="width:100%" ${EF.m&&!REG[EF.m]?"disabled":""}>${regOpts()}</select></div>
+  <div class="row" style="flex-wrap:nowrap;margin-top:6px"><select id="exb" aria-label="Brand">${brandOpts(EF.b)}</select><select id="exe" aria-label="Equipment"><option value="">All equipment</option>${EQUIP.map(e=>`<option ${EF.e===e?"selected":""}>${e}</option>`).join("")}</select></div><div class="row" style="margin-top:6px" ${EF.m&&REG[EF.m]?"":"hidden"}><select id="exr" aria-label="Muscle area" style="width:100%">${regOpts()}</select></div>
   <div class="card list" id="exlist" style="margin-top:12px;padding:4px 14px"></div></div>`;
 }
 const HAYC={};function hay(x){if(HAYC[x.n])return HAYC[x.n];let h=(x.n+" "+x.m+" "+x.e+" "+x.b).toLowerCase();
@@ -2158,7 +2156,7 @@ document.addEventListener("click",e=>{
   case"caln":calM.setMonth(calM.getMonth()+1);render();break;
   case"pm":PM=b.dataset.k;$("#pbody").innerHTML=exProgress(PX);drawCharts();break;
   case"toprog":PX=b.dataset.n;while(sheets.length)closeSheet();if(view==="progress")render();else location.hash="#progress";break;
-  case"fm":EF.m=b.dataset.m;EF.limit=60;if(EF.r&&EF.m&&EF.r.split("|")[0]!==EF.m)EF.r="";fillReg();document.querySelectorAll("#mchips .chip").forEach(c=>c.setAttribute("aria-pressed",c===b));fillExList();break;
+  case"fm":EF.m=b.dataset.m;EF.limit=60;if(EF.r&&EF.r.split("|")[0]!==EF.m)EF.r="";fillReg();document.querySelectorAll("#mchips .chip").forEach(c=>c.setAttribute("aria-pressed",c===b));fillExList();break;
   case"more":EF.limit+=100;fillExList();break;
   case"custom-new":customForm(EF.q);break;
   case"ai-scan":aiScan();break;
@@ -2175,7 +2173,7 @@ document.addEventListener("change",e=>{
   if(e.target.id==="pex"){PX=e.target.value;$("#pbody").innerHTML=exProgress(PX);drawCharts()}
   if(e.target.id==="exe"){EF.e=e.target.value;EF.limit=60;fillExList()}
   if(e.target.id==="exb"){EF.b=e.target.value;EF.limit=60;fillExList()}
-  if(e.target.id==="exr"){EF.r=e.target.value;EF.limit=60;if(EF.r&&!EF.m){EF.m=EF.r.split("|")[0];document.querySelectorAll("#mchips .chip").forEach(c=>c.setAttribute("aria-pressed",c.dataset.m===EF.m));fillReg()}fillExList()}
+  if(e.target.id==="exr"){EF.r=e.target.value;EF.limit=60;fillExList()}
 });
 document.addEventListener("click",e=>{const b=e.target.closest("[data-fold]");if(!b)return;const c=b.closest(".fx");if(!c)return;c.classList.toggle("open");b.setAttribute("aria-expanded",c.classList.contains("open"))});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&sheets.length)closeSheet();if((e.key==="Enter"||e.key===" ")&&e.target.matches?.(".rc[data-act]")){e.preventDefault();e.target.click()}});
