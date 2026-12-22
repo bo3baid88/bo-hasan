@@ -879,13 +879,72 @@ function drawCharts(sel="#pchart",nm=PX,mt=PM){
 }
 
 /* ---------- library ---------- */
-let EF={q:"",m:"",e:"",b:"",limit:60};
+let EF={q:"",m:"",e:"",b:"",r:"",limit:60};
+/* ---------- muscle areas (region filter) ---------- */
+const RX=(re)=>(s)=>re.test(s);
+const REG={
+ "Chest":[["upper","Upper chest · علوي"],["middle","Mid / flat chest · مستوي"],["lower","Lower chest · سفلي"]],
+ "Shoulders":[["front","Front delts · أمامي"],["side","Side delts · جانبي"],["rear","Rear delts · خلفي"]],
+ "Back (Lats)":[["vertical","Pulldowns & pull-ups · سحب عمودي"],["horizontal","Rows · تجديف"],["straight","Pullovers & straight-arm · ذراع مستقيمة"]],
+ "Upper Back":[["rows","Rows · تجديف"],["fly","Face pulls, raises & others · غيرها"]],
+ "Biceps":[["long","Long head · الرأس الطويل"],["short","Short head · الرأس القصير"],["brach","Brachialis (hammer) · البراكياليس"],["both","Standard curls · الرأسين"]],
+ "Triceps":[["long","Long head · الرأس الطويل"],["lateral","Lateral head · الرأس الجانبي"],["medial","Medial head · الرأس الإنسي"],["general","Compound · مركّب"]],
+ "Quads":[["iso","Leg extension · عزل"],["squat","Squats & leg press · سكوات وضغط"],["lunge","Lunges & split squats · طعنات"]],
+ "Hamstrings":[["knee","Leg curls · ثني الركبة"],["hip","RDL & hip hinge · مفصل الورك"]],
+ "Glutes":[["thrust","Hip thrust & bridge · رفع الحوض"],["kick","Kickback & hip extension · ركل"],["med","Abduction (glute med) · الأوسط"],["compound","Squats & lunges · مركّب"]],
+ "Calves":[["gastro","Standing (gastrocnemius) · واقف"],["soleus","Seated (soleus) · جالس"]],
+ "Abs":[["upper","Upper abs · علوي"],["lower","Lower abs · سفلي"],["core","Planks & core · ثبات"]]
+};
+function regOf(x){
+  const s=onm(x.n).toLowerCase(),c=x.k&&PHOTOS[x.k],P=new Set(c&&c.mu&&!x.mo&&ANAT.mu?c.mu[0].map(i=>ANAT.mu[i][0]):[]),m=x.m,o=new Set();
+  const t=(re)=>re.test(s);
+  if(m==="Chest"){
+    if(t(/incline(?![- ]?push)|low[- ]to[- ]high|low cable|from low|low pulley|reverse[- ]grip bench|landmine press|decline[- ]?push|feet elevated|upper chest|clavicular/)||(P.has("Pectoralis major clavicular head")&&!P.has("Pectoralis major sternal head")))o.add("upper");
+    else if(t(/decline|\bdips?\b|high[- ]to[- ]low|high cable|from high|high pulley|lower chest|incline[- ]?push/))o.add("lower");
+    else o.add("middle");
+  }
+  if(m==="Shoulders"||m==="Upper Back"){
+    if(t(/rear delt|reverse fly|reverse pec|face pull|posterior|rear lateral|bent[- ]over (lateral|raise|fly)|rear deltoid/)||(m==="Shoulders"&&P.has("Posterior deltoid")&&!P.has("Lateral deltoid")))o.add(m==="Shoulders"?"rear":"fly");
+    else if(m==="Shoulders"&&(t(/lateral raise|side raise|lateral delt|upright row|side lateral|lu raise|y[- ]raise|lateral/)||P.has("Lateral deltoid")))o.add("side");
+    else if(m==="Shoulders"&&(t(/press|front raise|arnold|military|\bohp\b|front delt|pike|handstand|shoulder raise/)||(P.has("Anterior deltoid")&&!P.has("Lateral deltoid")&&!P.has("Posterior deltoid"))))o.add("front");
+    if(m==="Upper Back"){if(t(/\brows?\b|rowing|t-bar/))o.add("rows");else o.add("fly")}
+  }
+  if(m==="Back (Lats)"){if(t(/pullover|straight[- ]arm|lat prayer/))o.add("straight");else if(t(/pulldown|pull[- ]?ups?|chin[- ]?ups?|pull down|muscle[- ]up/))o.add("vertical");else if(t(/\brows?\b|rowing|t-bar/))o.add("horizontal")}
+  if(m==="Biceps"){
+    if(t(/hammer|reverse(?:[- ]grip)? curl|zottman|pinwheel|cross[- ]body|neutral grip curl|rope curl/)||((P.has("Brachialis")||P.has("Brachioradialis"))&&!P.has("Biceps brachii")))o.add("brach");
+    else if(t(/incline|drag|bayesian|behind|close[- ]grip|narrow/))o.add("long");
+    else if(t(/preacher|spider|concentration|scott|wide[- ]grip|high cable|overhead cable|lying cable/))o.add("short");
+    else o.add("both");
+  }
+  if(m==="Triceps"){
+    if(t(/reverse[- ]grip|underhand|supinated/))o.add("medial");
+    else if(t(/overhead|french|skull|lying|behind|jm press|tate|incline|pullover|seated (triceps|tricep) extension|standing (triceps|tricep) extension/))o.add("long");
+    else if(t(/pushdown|push-down|press[- ]?down|kickback|kick back|single arm extension/))o.add("lateral");
+    else if(t(/dip|close[- ]grip|diamond|press|push[- ]?up|bench/))o.add("general");
+  }
+  if(m==="Quads"){if(t(/leg extension|knee extension|sissy/))o.add("iso");else if(t(/lunge|split squat|step[- ]?up|bulgarian/))o.add("lunge");else if(t(/squat|leg press|hack|pendulum|wall sit|jump/))o.add("squat")}
+  if(m==="Hamstrings"){if(t(/curl|nordic/))o.add("knee");else if(t(/deadlift|\brdl\b|romanian|good morning|hyperext|back extension|hip extension|glute ham|pull[- ]?through|stiff|hinge|swing/))o.add("hip")}
+  if(m==="Glutes"){if(t(/abduct|clamshell|clam|lateral walk|side[- ]lying|monster walk|fire hydrant|band walk/))o.add("med");else if(t(/thrust|bridge|hip lift/))o.add("thrust");else if(t(/kickback|kick back|donkey|hip extension|glute press|glute drive|reverse hyper/))o.add("kick");else if(t(/squat|lunge|step[- ]?up|deadlift|leg press|split|hack/))o.add("compound")}
+  if(m==="Calves"&&!t(/tibia|dorsi/)&&t(/calf|calves|soleus|heel raise|donkey/)){if(t(/seated|bent[- ]knee|soleus/))o.add("soleus");else o.add("gastro")}
+  if(m==="Abs"){if(t(/plank|hollow|rollout|roll-out|pallof|vacuum|dead bug|bird dog|ab wheel/))o.add("core");else if(t(/leg raise|knee raise|reverse crunch|hip raise|toes to bar|toes-to-bar|flutter|scissor|v-up|mountain|leg lift|knee tuck|tuck/))o.add("lower");else if(t(/crunch|sit[- ]?up|ab press|abdominal|jack ?knife|toe touch|ab machine/))o.add("upper")}
+  return o;
+}
+const RGC=new Map();const regs=x=>{let r=RGC.get(x.n);if(!r){r=regOf(x);RGC.set(x.n,r)}return r};
+function regMatch(x,r){if(!r)return true;const [m,k]=r.split("|");if(k==="rear"&&x.m==="Upper Back"){return regs(x).has("fly")}return x.m===m&&regs(x).has(k)}
+function regOpts(){
+  const ms=EF.m?(REG[EF.m]?[EF.m]:[]):Object.keys(REG);
+  if(!ms.length)return`<option value="">🎯 No areas for this muscle</option>`;
+  const op=m=>REG[m].map(([k,l])=>`<option value="${esc(m+"|"+k)}" ${EF.r===m+"|"+k?"selected":""}>${esc(l)}</option>`).join("");
+  return`<option value="">🎯 All muscle areas · كل المناطق</option>`+(EF.m?op(EF.m):ms.map(m=>`<optgroup label="${esc(m)}">${op(m)}</optgroup>`).join(""));
+}
+function fillReg(){const s=$("#exr");if(!s)return;s.innerHTML=regOpts();s.disabled=!!EF.m&&!REG[EF.m]}
+
 const brandOpts=v=>`<option value="">All brands</option><option value="-" ${v==="-"?"selected":""}>General (no brand)</option>${BRANDS.map(b=>`<option ${v===b?"selected":""}>${esc(b)}</option>`).join("")}`;
 function vLibrary(){
   return ph("Library",`<button class="btn sm" data-act="ai-scan">🤖 AI</button> <button class="btn sm" data-act="custom-new">+ Custom</button>`)+`<div class="wrap">
   <div class="sbox">${IC.search}<input id="exq" type="search" placeholder="Search ${Object.keys(exMap()).length} exercises and machines" value="${esc(EF.q)}" aria-label="Search exercises"></div>
   <div class="filters scroll" id="mchips"><button class="chip" data-act="fm" data-m="" aria-pressed="${!EF.m}">All</button>${MUSCLES.map(m=>`<button class="chip" data-act="fm" data-m="${esc(m)}" aria-pressed="${EF.m===m}">${esc(m)}</button>`).join("")}</div>
-  <div class="row" style="flex-wrap:nowrap;margin-top:6px"><select id="exb" aria-label="Brand">${brandOpts(EF.b)}</select><select id="exe" aria-label="Equipment"><option value="">All equipment</option>${EQUIP.map(e=>`<option ${EF.e===e?"selected":""}>${e}</option>`).join("")}</select></div>
+  <div class="row" style="flex-wrap:nowrap;margin-top:6px"><select id="exb" aria-label="Brand">${brandOpts(EF.b)}</select><select id="exe" aria-label="Equipment"><option value="">All equipment</option>${EQUIP.map(e=>`<option ${EF.e===e?"selected":""}>${e}</option>`).join("")}</select></div><div class="row" style="margin-top:6px"><select id="exr" aria-label="Muscle area" style="width:100%" ${EF.m&&!REG[EF.m]?"disabled":""}>${regOpts()}</select></div>
   <div class="card list" id="exlist" style="margin-top:12px;padding:4px 14px"></div></div>`;
 }
 const HAYC={};function hay(x){if(HAYC[x.n])return HAYC[x.n];let h=(x.n+" "+x.m+" "+x.e+" "+x.b).toLowerCase();
@@ -894,7 +953,7 @@ const HAYC={};function hay(x){if(HAYC[x.n])return HAYC[x.n];let h=(x.n+" "+x.m+"
   return HAYC[x.n]=h}
 function filterEx(f){
   const H=idx(),q=f.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  return Object.values(exMap()).filter(x=>(!f.m||x.m===f.m)&&(!f.e||x.e===f.e)&&(!f.b||(f.b==="-"?!x.b:x.b===f.b))&&q.every(w=>hay(x).includes(w)))
+  return Object.values(exMap()).filter(x=>(!f.m||x.m===f.m)&&(!f.r||regMatch(x,f.r))&&(!f.e||x.e===f.e)&&(!f.b||(f.b==="-"?!x.b:x.b===f.b))&&q.every(w=>hay(x).includes(w)))
     .sort((a,b)=>(H[b.n]?.length||0)-(H[a.n]?.length||0)||a.n.localeCompare(b.n));
 }
 function exRow(x,pick){
@@ -2099,7 +2158,7 @@ document.addEventListener("click",e=>{
   case"caln":calM.setMonth(calM.getMonth()+1);render();break;
   case"pm":PM=b.dataset.k;$("#pbody").innerHTML=exProgress(PX);drawCharts();break;
   case"toprog":PX=b.dataset.n;while(sheets.length)closeSheet();if(view==="progress")render();else location.hash="#progress";break;
-  case"fm":EF.m=b.dataset.m;EF.limit=60;document.querySelectorAll("#mchips .chip").forEach(c=>c.setAttribute("aria-pressed",c===b));fillExList();break;
+  case"fm":EF.m=b.dataset.m;EF.limit=60;if(EF.r&&EF.m&&EF.r.split("|")[0]!==EF.m)EF.r="";fillReg();document.querySelectorAll("#mchips .chip").forEach(c=>c.setAttribute("aria-pressed",c===b));fillExList();break;
   case"more":EF.limit+=100;fillExList();break;
   case"custom-new":customForm(EF.q);break;
   case"ai-scan":aiScan();break;
@@ -2116,6 +2175,7 @@ document.addEventListener("change",e=>{
   if(e.target.id==="pex"){PX=e.target.value;$("#pbody").innerHTML=exProgress(PX);drawCharts()}
   if(e.target.id==="exe"){EF.e=e.target.value;EF.limit=60;fillExList()}
   if(e.target.id==="exb"){EF.b=e.target.value;EF.limit=60;fillExList()}
+  if(e.target.id==="exr"){EF.r=e.target.value;EF.limit=60;if(EF.r&&!EF.m){EF.m=EF.r.split("|")[0];document.querySelectorAll("#mchips .chip").forEach(c=>c.setAttribute("aria-pressed",c.dataset.m===EF.m));fillReg()}fillExList()}
 });
 document.addEventListener("click",e=>{const b=e.target.closest("[data-fold]");if(!b)return;const c=b.closest(".fx");if(!c)return;c.classList.toggle("open");b.setAttribute("aria-expanded",c.classList.contains("open"))});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&sheets.length)closeSheet();if((e.key==="Enter"||e.key===" ")&&e.target.matches?.(".rc[data-act]")){e.preventDefault();e.target.click()}});
