@@ -342,6 +342,8 @@ svg.body text{font:600 9px Inter,sans-serif;fill:var(--mute)}
 .replb{margin-inline-start:auto;color:var(--acc,#ff5a1f);border-color:currentColor;font-weight:700}
 .rtog{display:flex;flex-direction:column;gap:2px;cursor:pointer;min-width:0}.rtog .chev{font-size:10px;margin-inline-start:4px}.rex .drag{touch-action:none;cursor:grab;font-size:24px;padding:8px 6px}
 .rdrag .rex{transition:none}
+b .bdg,h2 .bdg,.altn .bdg,li .bdg,.t .bdg{margin-inline-start:6px;vertical-align:middle;font-size:11px;font-family:inherit;letter-spacing:0;font-weight:700}
+h2 .bdg{font-size:13px}
 </style>
 </head>
 <body>
@@ -425,7 +427,8 @@ let actT;function saveActive(){if(S.active)S.active.upd=Date.now();saveLocal();c
 /* ---------- data helpers ---------- */
 let EXM=null,EXO={};
 const onm=n=>{const x=exMap()[n];return(x&&x.on)||n};
-function dnm(n){const x=exMap()[n],b=x&&x.b;if(!b||n.length<=b.length+1||n.slice(0,b.length+1).toLowerCase()!==(b+" ").toLowerCase())return n;return n.slice(b.length+1)+" ("+b+")"}
+function dnm(n){const x=exMap()[n],b=x&&x.b;if(!b||n.length<=b.length+1||n.slice(0,b.length+1).toLowerCase()!==(b+" ").toLowerCase())return n;return n.slice(b.length+1)}
+const bOf=n=>{const x=exMap()[n];return x&&x.b||""},nb=n=>bBadge(bOf(n));
 function exMap(){
   if(EXM)return EXM;const m={};
   for(const [n,mu,e,s,br,k,k2,r] of LIB)m[n]={n,m:mu,e,s:s?s.split(","):[],b:br||"",k:k&&PHOTOS[k]&&(/^(l[yz]|own|fx)_/.test(k)||!["Dumbbell","Barbell","EZ Bar","Plate","Kettlebell","Trap Bar","Band","Cable"].includes(e))?k:"",k2:k2&&PHOTOS[k2]&&!PHOTOS[k2].nf&&!["Dumbbell","Barbell","EZ Bar","Plate","Kettlebell","Trap Bar","Band","Cable"].includes(e)?k2:"",r:r||""};
@@ -667,7 +670,7 @@ function vHome(){
   else if(nx){const [id,r]=nx,lw2=lastOfRoutine(id,r);
     hero=`<div class="card next" style="--c:${esc(r.color||"#ff5a1f")}"><div class="band"></div><div class="glow"></div><div class="in"><div class="eyebrow">Up next in your program</div><h2>${esc(r.title)}</h2>
     <div class="meta">${(r.exercises||[]).length} exercises · about ${estMin(r)} min${lw2?" · last done "+ago(lw2.start):""}</div>
-    <ul>${(r.exercises||[]).slice(0,5).map(e=>`<li><span>${esc(dnm(e.name))}</span></li>`).join("")}${(r.exercises||[]).length>5?`<li class="small" style="color:#a3a39d">+ ${(r.exercises||[]).length-5} more</li>`:""}</ul>
+    <ul>${(r.exercises||[]).slice(0,5).map(e=>`<li><span>${esc(dnm(e.name))}${nb(e.name)}</span></li>`).join("")}${(r.exercises||[]).length>5?`<li class="small" style="color:#a3a39d">+ ${(r.exercises||[]).length-5} more</li>`:""}</ul>
     <div class="row"><button class="btn big p sp" data-act="r-start" data-id="${esc(id)}">Start workout</button><button class="btn ghost" data-act="r-view" data-id="${esc(id)}">View details</button></div></div></div>`}
   else hero=`<div class="card next"><div class="in"><div class="eyebrow">Get started</div><h2>Build your first routine</h2><p class="meta">Save the exercises you do on each training day, then start them with one tap.</p><div class="row" style="margin-top:14px"><button class="btn big p sp" data-act="r-new">Create routine</button><button class="btn ghost" data-act="start-empty">Empty workout</button></div></div></div>`;
   const dn=["M","T","W","T","F","S","S"];
@@ -744,11 +747,11 @@ function exCard(ex,i){
   const A=S.active.exercises,dn=ex.sets.filter(s=>s.done).length;
   if(!ex.o)return`${ssHead(ex,i,A)}<article class="card ex exc${ex.ss?" ss":""}${dn&&dn===ex.sets.length?" alld":""}" data-i="${i}"${ex.ss?` style="--ssc:${ssCol(ex.ss)}"`:""}>
     <div class="exh"><button class="thumb" data-act="info" data-n="${esc(ex.name)}" aria-label="Exercise details">${thumb(ex.name)}</button>
-      <button class="nm" data-act="exo" aria-expanded="false"><b>${esc(dnm(ex.name))}</b><span>${dn}/${ex.sets.length} done${sideOf(ex.name)?" · ☝️ Single":""}</span></button>
+      <button class="nm" data-act="exo" aria-expanded="false"><b>${esc(dnm(ex.name))}${nb(ex.name)}</b><span>${dn}/${ex.sets.length} done${sideOf(ex.name)?" · ☝️ Single":""}</span></button>
       <button class="iconbtn" data-act="exmenu" aria-label="Exercise options">${IC.dots}</button></div></article>`;
   return`${ssHead(ex,i,A)}<article class="card ex${ex.ss?" ss":""}" data-i="${i}"${ex.ss?` style="--ssc:${ssCol(ex.ss)}"`:""}>
     <div class="exh"><button class="thumb" data-act="info" data-n="${esc(ex.name)}" aria-label="Exercise details">${thumb(ex.name)}</button>
-      <button class="nm" data-act="exo" aria-expanded="true"><b>${esc(dnm(ex.name))}</b><span>${esc(info.m)} · ${esc(info.e)}${gripTag(ex.name)}</span></button>
+      <button class="nm" data-act="exo" aria-expanded="true"><b>${esc(dnm(ex.name))}${nb(ex.name)}</b><span>${esc(info.m)} · ${esc(info.e)}${gripTag(ex.name)}</span></button>
       <button class="iconbtn" data-act="exmenu" aria-label="Exercise options">${IC.dots}</button></div>
     <div class="row" style="gap:6px"><button class="chip" data-act="rest" aria-label="Rest time">${IC.clock}Rest ${rest?clk(rest):"off"}</button>${prev.length?`<span class="small mute">Last: ${esc(dfmt(idx()[ex.name][0].date))}</span>`:""}</div>
     ${h?`<div class="hint">${IC.up.replace("<svg",'<svg width="16" height="16"')}You hit every rep last time. Try ${fw(h.to)} kg<button data-act="apply-hint" data-w="${h.to}">Use</button></div>`:""}
@@ -887,7 +890,7 @@ async function shareCard(id){const w=S.workouts[id];if(!w)return;const W=1080,H=
 function wDetail(id){
   const w=S.workouts[id];if(!w)return;
   sheet(head(esc(w.title||"Workout"))+`<p class="mute" style="margin-top:0">${dfmt(w.start,{weekday:"long",day:"numeric",month:"long",year:"numeric"})} · ${tfmt(w.start)}${w.end?" · "+dur(new Date(w.end)-new Date(w.start)):""} · ${kg(wVol(w))}</p>
-  ${(w.exercises||[]).map((e,i,A)=>{const c=isCardio(e.name),inf=exInfo(e.name);return`${ssHead(e,i,A)}<div class="card ex fx${e.ss?" ss":""}"${e.ss?` style="--ssc:${ssCol(e.ss)}"`:""}><div class="exh"><button class="thumb" data-act="info" data-n="${esc(e.name)}">${thumb(e.name)}</button><button class="nm" data-fold aria-expanded="false"><b>${esc(dnm(e.name))}</b><span class="meta">${esc(inf.m)}${e.uni?" · ☝️ Single":""}</span></button></div><div class="fb">
+  ${(w.exercises||[]).map((e,i,A)=>{const c=isCardio(e.name),inf=exInfo(e.name);return`${ssHead(e,i,A)}<div class="card ex fx${e.ss?" ss":""}"${e.ss?` style="--ssc:${ssCol(e.ss)}"`:""}><div class="exh"><button class="thumb" data-act="info" data-n="${esc(e.name)}">${thumb(e.name)}</button><button class="nm" data-fold aria-expanded="false"><b>${esc(dnm(e.name))}${nb(e.name)}</b><span class="meta">${esc(inf.m)}${e.uni?" · ☝️ Single":""}</span></button></div><div class="fb">
     <table class="t"><thead><tr><th>Set</th><th>${c?"km":"kg"}</th><th>${c?"min":"Reps"}</th>${c?"":"<th>Est. 1RM</th>"}</tr></thead><tbody>${e.sets.map((s,j)=>`<tr><td${s.t==="d"?' class="dr"':""}>${setLab(e.sets,j)}</td><td>${fw(num(s.w))}</td><td>${num(s.r)??""}</td>${c?"":`<td>${fw(Math.round(e1(num(s.w),num(s.r))*10)/10)||""}</td>`}</tr>`).join("")}</tbody></table></div></div>`}).join("")}
   <div class="row" style="margin-top:14px"><button class="btn" data-act="wcard" data-id="${esc(id)}">📸 Summary card</button><button class="btn p" data-act="repeat" data-id="${esc(id)}">Repeat this workout</button><button class="btn danger" data-act="wdel" data-id="${esc(id)}">Delete</button></div>`);
 }
@@ -1763,7 +1766,7 @@ function altsFor(name){
 }
 function altSection(name){
   const a=altsFor(name);if(!a.length)return"";
-  const H=idx();const rows=a.map(y=>`<button class="altc" data-act="info" data-n="${esc(y.n)}"><span class="altt">${thumb(y.n,1)}</span><span class="altn">${esc(dnm(y.n))}</span><span class="alts">${esc(y.e)}${H[y.n]?` · ${H[y.n].length}×`:""}</span></button>`).join("");
+  const H=idx();const rows=a.map(y=>`<button class="altc" data-act="info" data-n="${esc(y.n)}"><span class="altt">${thumb(y.n,1)}</span><span class="altn">${esc(dnm(y.n))}${nb(y.n)}</span><span class="alts">${esc(y.e)}${H[y.n]?` · ${H[y.n].length}×`:""}</span></button>`).join("");
   return`<h3 class="pgsec" dir="rtl" lang="ar" style="text-align:right">🔄 تمارين بديلة <span class="small mute" dir="ltr">Alternative Exercises</span></h3>
     <p class="small mute ar" dir="rtl" style="margin:-4px 2px 8px">تمارين تشتغل على نفس العضلة وبحركة قريبة، بأجهزة وأدوات مختلفة.</p>
     <div class="altrow scroll" id="alts" dir="ltr">${rows}</div>`;
@@ -1773,7 +1776,7 @@ function exDetail(name,tab){
   const x=exInfo(name),ses=idx()[name]||[],c=isCardio(name),pu=photoUrl(name),lp=pu?null:libPhoto(name),src=pu||(lp&&lp.src),h=howTo(name);
   tab=tab||"about";
   const tabs=[["about","About"],["history","History"],["progress","Progress"],["records","Records"]];
-  const el=sheet(`<div class="pgh"><button class="iconbtn" data-act="close" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><h2>${esc(dnm(name))}</h2></div>
+  const el=sheet(`<div class="pgh"><button class="iconbtn" data-act="close" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><h2>${esc(dnm(name))}${nb(name)}</h2></div>
   <div class="tabbar scroll" role="tablist">${tabs.map(([k,l])=>`<button role="tab" data-tab="${k}" aria-selected="${k===tab}">${l}</button>`).join("")}</div><div class="pgb" id="pgb"></div>`,{page:true});
   el.dataset.ex=name;
   const about=()=>`${src?`<button class="hero" data-act="zoom" data-src="${esc(src)}" aria-label="View photo full screen">${media(src,name)}<span class="zoomic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></span></button>
@@ -2057,7 +2060,7 @@ function routineView(id){
   <div style="height:6px;border-radius:99px;background:${esc(r.color||"#ff5a1f")};margin-bottom:12px"></div>
   <p class="mute" style="margin:0 0 6px">${ex.length} exercises · ${tot} sets · about ${estMin(r)} min${last?" · last done "+ago(last.start):""}</p>
   ${ex.map((e,i)=>{const inf=exInfo(e.name),prev=prevSets(e.name),c=isCardio(e.name);return`${ssHead(e,i,ex)}<div class="card ex fx${e.ss?" ss":""}"${e.ss?` style="--ssc:${ssCol(e.ss)}"`:""}><div class="exh"><button class="thumb" data-act="info" data-n="${esc(e.name)}" aria-label="Exercise details">${thumb(e.name)}</button>
-    <button class="nm" data-fold aria-expanded="false"><span style="font-size:12px;font-weight:700;color:var(--acc2)">${i+1}</span><b>${esc(dnm(e.name))}</b><span class="meta">${esc(inf.m)} · ${esc(inf.e)}${gripTag(e.name)} · rest ${(e.rest??S.settings.rest)?clk(e.rest??S.settings.rest):"off"}</span></button><button class="btn sm" data-act="r-repl" data-id="${esc(id)}" data-i="${i}" style="flex:none">Replace</button></div>
+    <button class="nm" data-fold aria-expanded="false"><span style="font-size:12px;font-weight:700;color:var(--acc2)">${i+1}</span><b>${esc(dnm(e.name))}${nb(e.name)}</b><span class="meta">${esc(inf.m)} · ${esc(inf.e)}${gripTag(e.name)} · rest ${(e.rest??S.settings.rest)?clk(e.rest??S.settings.rest):"off"}</span></button><button class="btn sm" data-act="r-repl" data-id="${esc(id)}" data-i="${i}" style="flex:none">Replace</button></div>
     <div class="fb">${e.note?`<p class="note">${esc(e.note)}</p>`:""}
     <table class="t"><thead><tr><th>Set</th><th>${c?"km":"Target kg"}</th><th>${c?"min":"Reps"}</th><th>Last time</th></tr></thead><tbody>
     ${(e.sets||[]).map((s,j)=>`<tr><td${s.t==="d"?' class="dr"':""}><b>${setLab(e.sets,j)}</b></td><td>${s.w!=null&&s.w!==""?fw(num(s.w)):"–"}</td><td>${s.lo?s.lo+"–"+s.hi:(s.r??"–")}</td><td class="mute">${prev[j]?esc(fw(num(prev[j].w))+" × "+(num(prev[j].r)??"")):"–"}</td></tr>`).join("")}</tbody></table></div></div>`}).join("")||'<div class="empty">No exercises yet. Tap Edit to add some.</div>'}
@@ -2069,7 +2072,7 @@ function routineView(id){
 function reorderSheet(names,done){let ord=names.map((_,k)=>k);
   const el=sheet(head("Reorder",`<button class="btn p sm" id="rodone">Done</button>`)+`<p class="small mute" dir="rtl" style="margin-top:0">امسك ⠿ واسحب التمرين لفوق أو تحت.</p><div class="list rol"></div>`);
   const L=el.querySelector(".rol");
-  const paint=()=>{L.innerHTML=ord.map((k,p)=>`<div class="li ro" data-p="${p}"><span class="rn">${p+1}</span><span class="mini">${thumb(names[k])}</span><span class="sp t">${esc(dnm(names[k]))}</span><span class="drag" aria-label="Drag">⠿</span></div>`).join("")};paint();
+  const paint=()=>{L.innerHTML=ord.map((k,p)=>`<div class="li ro" data-p="${p}"><span class="rn">${p+1}</span><span class="mini">${thumb(names[k])}</span><span class="sp t">${esc(dnm(names[k]))}${nb(names[k])}</span><span class="drag" aria-label="Drag">⠿</span></div>`).join("")};paint();
   L.addEventListener("pointerdown",e=>{const hd=e.target.closest(".drag");if(!hd)return;e.preventDefault();const row=hd.closest(".ro"),from=+row.dataset.p,y0=e.clientY,rows=[...L.children],H=row.getBoundingClientRect().height+2;let to=from;
     hd.setPointerCapture(e.pointerId);row.classList.add("dragging");
     const mv=ev=>{const dy=ev.clientY-y0;row.style.transform=`translateY(${dy}px)`;to=Math.max(0,Math.min(rows.length-1,from+Math.round(dy/H)));
@@ -2085,7 +2088,7 @@ function routineEditor(id){
   const draw=()=>{el.querySelector("#rbody").innerHTML=`<label class="lbl" for="rt">Name</label><input id="rt" value="${esc(r.title)}" placeholder="e.g. Push day">
     <span class="lbl">Colour</span><div class="swatches">${COLORS.map(c=>`<button data-col="${c}" style="background:${c}" aria-pressed="${r.color===c}" aria-label="Colour ${c}"></button>`).join("")}</div>
     <span class="lbl">Exercises</span>
-    ${r.exercises.map((e,i)=>`<div class="rex" data-i="${i}"><div class="row" style="flex-wrap:nowrap"><span class="drag" data-r="drag" aria-label="Drag to reorder" title="Drag to reorder">⠿</span><span class="mini">${thumb(e.name)}</span><span class="sp rtog" data-r="tog" role="button" aria-expanded="${opn.has(e)}"><b>${esc(dnm(e.name))}</b><span class="small mute">${e.sets.length} set${e.sets.length==1?"":"s"}${e.sets[0]&&e.sets[0].w!=null&&e.sets[0].w!==""?` · ${esc(e.sets[0].w)} kg`:""} <span class="chev">${opn.has(e)?"▲":"▼"}</span></span></span>
+    ${r.exercises.map((e,i)=>`<div class="rex" data-i="${i}"><div class="row" style="flex-wrap:nowrap"><span class="drag" data-r="drag" aria-label="Drag to reorder" title="Drag to reorder">⠿</span><span class="mini">${thumb(e.name)}</span><span class="sp rtog" data-r="tog" role="button" aria-expanded="${opn.has(e)}"><b>${esc(dnm(e.name))}${nb(e.name)}</b><span class="small mute">${e.sets.length} set${e.sets.length==1?"":"s"}${e.sets[0]&&e.sets[0].w!=null&&e.sets[0].w!==""?` · ${esc(e.sets[0].w)} kg`:""} <span class="chev">${opn.has(e)?"▲":"▼"}</span></span></span>
       <button class="iconbtn" data-r="del" aria-label="Remove">${IC.close}</button></div>
       ${opn.has(e)?`<div class="rxb"><div class="row small mute" style="margin-top:8px;align-items:center"><label for="rr${i}">Rest</label><select id="rr${i}" data-r="rest" style="width:auto">${[0,30,45,60,75,90,120,150,180,240,300].map(s=>`<option value="${s}" ${(e.rest??S.settings.rest)===s?"selected":""}>${s?clk(s):"Off"}</option>`).join("")}</select><button class="btn sm replb" data-r="repl">⇄ Replace</button></div>
       <div class="rset small mute" style="margin-top:10px"><span>Set</span><span>Target kg</span><span>Reps (10 or 8-12)</span><span></span></div>
