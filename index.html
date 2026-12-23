@@ -377,7 +377,7 @@ const ATC=4;const media=(src,alt)=>/#\d+(\/\d+)?$/.test(src)?(()=>{const [f,q]=s
 const MUSCLES=["Chest","Shoulders","Biceps","Triceps","Forearms","Back (Lats)","Upper Back","Traps","Lower Back","Abs","Obliques","Quads","Hamstrings","Glutes","Adductors","Abductors","Calves","Neck","Full Body","Cardio"];
 const EQUIP=["Barbell","Dumbbell","Cable","Machine","Smith Machine","Bodyweight","Kettlebell","EZ Bar","Trap Bar","Plate","Band","Cardio Machine","Other","None"];
 const COLORS=["#F77B55","#178B76","#E19E35","#7A6C8F","#60ACC6","#D94F70","#3F7CEB","#8A9A2B"];
-const BRANDS=[...new Set(LIB.map(x=>x[4]).filter(Boolean))];
+const BRANDS=[...new Set(LIB.filter(x=>x[1]!=="Cardio").map(x=>x[4]).filter(Boolean))];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -429,9 +429,10 @@ let EXM=null,EXO={};
 const onm=n=>{const x=exMap()[n];return(x&&x.on)||n};
 function dnm(n){const x=exMap()[n],b=x&&x.b;if(!b||n.length<=b.length+1||n.slice(0,b.length+1).toLowerCase()!==(b+" ").toLowerCase())return n;return n.slice(b.length+1)}
 const bOf=n=>{const x=exMap()[n];return x&&x.b||""},nb=n=>bBadge(bOf(n));
+function usedNames(){const u=new Set();try{for(const w of Object.values(S.workouts||{}))for(const e of w.exercises||[])u.add(e.name);for(const r of Object.values(S.routines||{}))for(const e of r.exercises||[])u.add(e.name);for(const e of (S.active&&S.active.exercises)||[])u.add(e.name)}catch(e){}return u}
 function exMap(){
   if(EXM)return EXM;const m={};
-  for(const [n,mu,e,s,br,k,k2,r] of LIB)m[n]={n,m:mu,e,s:s?s.split(","):[],b:br||"",k:k&&PHOTOS[k]&&(/^(l[yz]|own|fx)_/.test(k)||!["Dumbbell","Barbell","EZ Bar","Plate","Kettlebell","Trap Bar","Band","Cable"].includes(e))?k:"",k2:k2&&PHOTOS[k2]&&!PHOTOS[k2].nf&&!["Dumbbell","Barbell","EZ Bar","Plate","Kettlebell","Trap Bar","Band","Cable"].includes(e)?k2:"",r:r||""};
+  const UC=usedNames();for(const [n,mu,e,s,br,k,k2,r] of LIB)if(mu!=="Cardio"||UC.has(n))m[n]={n,m:mu,e,s:s?s.split(","):[],b:br||"",k:k&&PHOTOS[k]&&(/^(l[yz]|own|fx)_/.test(k)||!["Dumbbell","Barbell","EZ Bar","Plate","Kettlebell","Trap Bar","Band","Cable"].includes(e))?k:"",k2:k2&&PHOTOS[k2]&&!PHOTOS[k2].nf&&!["Dumbbell","Barbell","EZ Bar","Plate","Kettlebell","Trap Bar","Band","Cable"].includes(e)?k2:"",r:r||""};
   for(const [id,c] of Object.entries(S.custom))m[c.n]={n:c.n,m:c.m,e:c.e,s:c.s||[],b:"",custom:id};
   EXO={};for(const [o,nn] of Object.entries((S.settings&&S.settings.ren)||{})){const x=m[o];if(!x||m[nn])continue;delete m[o];m[nn]={...x,n:nn,on:o};EXO[o]=x}
   for(const d of Object.values(S.edits||{})){const x=d&&m[d.n];if(!x)continue;x.ed=1;if(d.m){x.m=d.m;x.mo=1}if(d.s){x.s=d.s.slice();x.mo=1}if(d.e)x.e=d.e;if(d.b!=null)x.b=d.b;if(d.hp2)x.k2=""}
@@ -1030,8 +1031,8 @@ function voiceSearch(b){if(!SRx)return;const inp=document.getElementById(b.datas
 function vLibrary(){
   return ph("Library",`<button class="btn sm" data-act="ai-scan">🤖 AI</button> <button class="btn sm" data-act="custom-new">+ Custom</button>`)+`<div class="wrap">
   <div class="sbox">${IC.search}<input id="exq" type="search" placeholder="Search ${Object.keys(exMap()).length} exercises and machines" value="${esc(EF.q)}" aria-label="Search exercises">${SRx?`<button class="iconbtn mic" data-act="voice" data-t="exq" aria-label="Voice search">🎤</button>`:""}</div>
-  <div class="filters scroll" id="mchips"><button class="chip" data-act="fm" data-m="" aria-pressed="${!EF.m}">All</button>${MUSCLES.map(m=>`<button class="chip" data-act="fm" data-m="${esc(m)}" aria-pressed="${EF.m===m}">${esc(m)}</button>`).join("")}</div>
-  <div class="row" style="flex-wrap:nowrap;margin-top:6px"><select id="exb" aria-label="Brand">${brandOpts(EF.b)}</select><select id="exe" aria-label="Equipment"><option value="">All equipment</option>${EQUIP.map(e=>`<option ${EF.e===e?"selected":""}>${e}</option>`).join("")}</select></div><div class="row" style="margin-top:6px" ${EF.m&&REG[EF.m]?"":"hidden"}><select id="exr" aria-label="Muscle area" style="width:100%">${regOpts()}</select></div>
+  <div class="filters scroll" id="mchips"><button class="chip" data-act="fm" data-m="" aria-pressed="${!EF.m}">All</button>${MUSCLES.filter(m=>m!=="Cardio").map(m=>`<button class="chip" data-act="fm" data-m="${esc(m)}" aria-pressed="${EF.m===m}">${esc(m)}</button>`).join("")}</div>
+  <div class="row" style="flex-wrap:nowrap;margin-top:6px"><select id="exb" aria-label="Brand">${brandOpts(EF.b)}</select><select id="exe" aria-label="Equipment"><option value="">All equipment</option>${EQUIP.filter(e=>e!=="Cardio Machine").map(e=>`<option ${EF.e===e?"selected":""}>${e}</option>`).join("")}</select></div><div class="row" style="margin-top:6px" ${EF.m&&REG[EF.m]?"":"hidden"}><select id="exr" aria-label="Muscle area" style="width:100%">${regOpts()}</select></div>
   <div class="card list" id="exlist" style="margin-top:12px;padding:4px 14px"></div></div>`;
 }
 const HAYC={};function hay(x){if(HAYC[x.n])return HAYC[x.n];let h=(x.n+" "+x.m+" "+x.e+" "+x.b).toLowerCase();
@@ -2039,7 +2040,7 @@ function picker(onDone,{single}={}){
   const pick=new Set(),f={q:"",m:"",e:"",b:"",r:"",limit:60};
   const el=sheet(head(single?"Replace exercise":"Add exercises",single?"":`<button class="btn p sm" id="padd">Add</button>`)+`<div class="sbox">${IC.search}<input type="search" id="pq" placeholder="Search exercises and machines" aria-label="Search">${SRx?`<button class="iconbtn mic" data-act="voice" data-t="pq" aria-label="Voice search">🎤</button>`:""}</div>
   <div class="filters scroll"><button class="chip" data-m="" aria-pressed="true">All</button>${MUSCLES.map(m=>`<button class="chip" data-m="${esc(m)}" aria-pressed="false">${esc(m)}</button>`).join("")}</div>
-  <div class="row" style="flex-wrap:nowrap;margin-top:6px"><select id="pb" aria-label="Brand">${brandOpts("")}</select><select id="pe" aria-label="Equipment"><option value="">All equipment</option>${EQUIP.map(e=>`<option>${e}</option>`).join("")}</select></div>
+  <div class="row" style="flex-wrap:nowrap;margin-top:6px"><select id="pb" aria-label="Brand">${brandOpts("")}</select><select id="pe" aria-label="Equipment"><option value="">All equipment</option>${EQUIP.filter(e=>e!=="Cardio Machine").map(e=>`<option>${e}</option>`).join("")}</select></div>
   <div class="row" style="margin-top:6px" hidden><select id="pr" aria-label="Muscle area" style="width:100%"></select></div>
   <div class="list" id="plist" style="margin-top:6px"></div><button class="btn" id="pnew" style="margin-top:12px">+ Create custom exercise</button>`,{full:true});
   const btn=el.querySelector("#padd");
