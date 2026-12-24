@@ -422,9 +422,31 @@ tr.sdragging,.rset.sdragging{transition:none;position:relative;z-index:5;backgro
 .swc.fin h3{margin:0 0 8px;font:700 24px "Barlow Condensed",sans-serif}
 .swc.fin p{color:#b9b9b3;font-size:15px}
 .swc .ok{background:var(--acc,#ff5a1f);color:#fff}
+.ph.home .brand{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.ph.home .brand .logo{flex:none;border-radius:8px}
+.ph.home .brand b{font:800 18px "Noto Sans Arabic",Inter,system-ui,sans-serif;letter-spacing:0}
+.ph.home h1.greet{font-family:"Noto Sans Arabic",Inter,system-ui,sans-serif;font-weight:800;line-height:1.25;font-size:clamp(24px,7.5vw,32px);white-space:nowrap}
+.ph.home .gsub{color:var(--mute);font-size:14px;margin-top:2px}
+#splash{position:fixed;inset:0;z-index:10000;background:#111215;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;transition:opacity .4s}
+#splash.out{opacity:0;pointer-events:none}
+#splash b{color:#fff;font:800 34px "Noto Sans Arabic",Inter,system-ui,sans-serif;margin-top:10px}
+#splash span{color:#ff5a1f;font:700 12px Inter,sans-serif;letter-spacing:.38em;padding-left:.38em}
+#splash .hot{animation:spHot .55s .15s cubic-bezier(.2,.8,.2,1) both}
+#splash .pin{animation:spPin .4s .6s cubic-bezier(.2,.8,.2,1) both}
+@keyframes spHot{from{transform:translateX(70px);opacity:0}to{transform:none;opacity:1}}
+@keyframes spPin{from{transform:translateX(40px);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){#splash .hot,#splash .pin{animation:none}}
+.prog.pseg{height:6px;display:flex;gap:2px;background:none;padding:2px 0}
+.prog.pseg i{flex:1;height:100%;background:var(--line);border-radius:2px;transition:background .25s}
+.prog.pseg i.on{background:var(--acc)}
+.about{display:flex;align-items:center;gap:14px;margin-top:22px;padding:16px;border-radius:18px;background:var(--card2)}
+.about .logo{flex:none;border-radius:14px}
+.about b{display:block;font:800 22px "Noto Sans Arabic",Inter,system-ui,sans-serif}
+.about .tm{display:block;color:var(--acc);font:700 11px Inter,sans-serif;letter-spacing:.32em;margin:2px 0 4px}
 </style>
 </head>
 <body>
+<div id="splash" aria-hidden="true"><svg width="132" height="132" viewBox="0 0 256 256"><rect x="104" y="34" width="8" height="190" rx="4" fill="#5a5b60"/><rect x="48" y="56" width="120" height="24" rx="6" fill="#f3f3ef"/><rect x="48" y="86" width="120" height="24" rx="6" fill="#f3f3ef"/><rect class="hot" x="48" y="116" width="120" height="24" rx="6" fill="#ff5a1f"/><rect x="48" y="146" width="120" height="24" rx="6" fill="#f3f3ef" fill-opacity=".45"/><rect x="48" y="176" width="120" height="24" rx="6" fill="#f3f3ef" fill-opacity=".45"/><g class="pin"><rect x="120" y="123" width="70" height="10" rx="5" fill="#f3f3ef"/><rect x="186" y="112" width="22" height="32" rx="8" fill="#f3f3ef"/></g></svg><b>تمريني</b><span>TAMREENI</span></div>
 <main id="main"><div class="wrap"><p class="mute" style="padding:60px 0">Loading your training log…</p></div></main>
 <div class="rest" id="rest" aria-live="polite"><div class="wrap"><div class="box">
   <svg class="rg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" fill="none" stroke="#2a2b30" stroke-width="6"/><circle id="rgc" cx="32" cy="32" r="27" fill="none" stroke="#ff5a1f" stroke-width="6" stroke-linecap="round" transform="rotate(-90 32 32)" stroke-dasharray="169.6" stroke-dashoffset="0"/></svg>
@@ -760,7 +782,7 @@ function vHome(){
   const dn=["M","T","W","T","F","S","S"];
   const recM=["Chest","Shoulders","Back (Lats)","Upper Back","Biceps","Triceps","Quads","Hamstrings","Glutes","Abs","Calves"];
   const tired=recM.filter(m=>rec.lvl(m)===3),mid=recM.filter(m=>rec.lvl(m)===2),fresh=recM.filter(m=>!rec.lvl(m));
-  return`<header class="ph"><div class="wrap"><div class="sp"><div class="eyebrow">${dfmt(now.toISOString(),{weekday:"long",day:"numeric",month:"long"})}</div><h1>${hr<12?"Good morning":hr<18?"Good afternoon":"Good evening"}</h1></div>${syncBadge()}<button class="iconbtn" data-act="settings" aria-label="Settings">${IC.gear}</button></div></header>
+  return`<header class="ph home"><div class="wrap"><div class="sp"><div class="brand">${LOGO(28)}<b>تمريني</b></div><div class="eyebrow">${dfmt(now.toISOString(),{weekday:"long",day:"numeric",month:"long"})}</div><h1 class="greet">${greet(hr)}</h1></div>${syncBadge()}<button class="iconbtn" data-act="settings" aria-label="Settings">${IC.gear}</button></div></header>
   <div class="wrap">
     <div class="week">${dn.map((d,i)=>{const x=new Date(ws);x.setDate(x.getDate()+i);const k=dayKey(x);return`<div class="day ${days.has(k)?"done":""} ${k===dayKey(now)?"today":""}">${d}<i>${x.getDate()}</i></div>`}).join("")}</div>
     ${hero}
@@ -900,9 +922,19 @@ function allDoneCheck(){const a=S.active;if(!a||!a.exercises.length||document.qu
   o.innerHTML=`<div class="box" role="alertdialog" aria-modal="true"><div class="finic">🏁</div><h3>All sets done!</h3><p>You finished all ${n} sets in ${a.exercises.length} exercise${a.exercises.length===1?"":"s"}. Do you want to finish the workout?</p><button class="ok">Finish workout</button><button class="can">Not yet</button></div>`;
   document.body.append(o);const end=()=>o.remove();
   o.querySelector(".ok").onclick=()=>{end();finishSheet()};o.querySelector(".can").onclick=end;o.onclick=e=>{if(e.target===o)end()}}
+
+/* ---------- brand: logo, greeting, progress plates ---------- */
+const LOGO=s=>`<svg class="logo" width="${s}" height="${s}" viewBox="0 0 256 256" aria-hidden="true"><rect width="256" height="256" rx="58" fill="#111215" stroke="rgb(255 255 255/.14)" stroke-width="6"/><g transform="translate(128 128) scale(.86) translate(-128 -129)"><rect x="104" y="34" width="8" height="190" rx="4" fill="#5a5b60"/><rect x="48" y="56" width="120" height="24" rx="6" fill="#f3f3ef"/><rect x="48" y="86" width="120" height="24" rx="6" fill="#f3f3ef"/><rect class="hot" x="48" y="116" width="120" height="24" rx="6" fill="#ff5a1f"/><rect x="48" y="146" width="120" height="24" rx="6" fill="#f3f3ef" fill-opacity=".45"/><rect x="48" y="176" width="120" height="24" rx="6" fill="#f3f3ef" fill-opacity=".45"/><g class="pin"><rect x="120" y="123" width="70" height="10" rx="5" fill="#f3f3ef"/><rect x="186" y="112" width="22" height="32" rx="8" fill="#f3f3ef"/></g></g></svg>`;
+function greet(hr){return hr<5?"سهران؟ 🌙":hr<12?"صباح الخير ☀️":hr<18?"مساء الخير 🌤️":"مساء الخير 🌙"}
+function greetSub(trainedToday,nx){if(S.active)return"تمرينك شغّال، كمّل 💪";if(trainedToday)return"عاشت يدك، خلصت تمرين اليوم 🔥";if(nx&&nx[1]&&nx[1].title)return"يلا نتمرن · "+nx[1].title;return"يلا نتمرن 💪"}
+function progSegs(){const a=S.active;if(!a)return"";const t=a.exercises.reduce((n,e)=>n+e.sets.length,0);if(!t)return"";const d=a.exercises.reduce((n,e)=>n+e.sets.filter(s=>s.done).length,0),n=Math.min(t,40),f=Math.round(d/t*n);let o="";for(let k=0;k<n;k++)o+=`<i class="${k<f?"on":""}"></i>`;return o}
+function drawLogo(x,X,Y,S){const k=S/256;x.save();x.translate(X,Y);x.scale(k,k);x.fillStyle="#111215";x.beginPath();x.roundRect(0,0,256,256,58);x.fill();x.strokeStyle="rgba(255,255,255,.18)";x.lineWidth=6;x.stroke();x.translate(128,128);x.scale(.86,.86);x.translate(-128,-129);
+  const R=(a,b,c,d,r,f,al)=>{x.globalAlpha=al||1;x.fillStyle=f;x.beginPath();x.roundRect(a,b,c,d,r);x.fill();x.globalAlpha=1};
+  R(104,34,8,190,4,"#5a5b60");R(48,56,120,24,6,"#f3f3ef");R(48,86,120,24,6,"#f3f3ef");R(48,116,120,24,6,"#ff5a1f");R(48,146,120,24,6,"#f3f3ef",.45);R(48,176,120,24,6,"#f3f3ef",.45);R(120,123,70,10,5,"#f3f3ef");R(186,112,22,32,8,"#f3f3ef");x.restore()}
+(()=>{const sp=document.getElementById("splash");if(!sp)return;setTimeout(()=>sp.classList.add("out"),1150);setTimeout(()=>sp.remove(),1600)})();
 function vLogger(){
   const a=S.active;
-  return`<div class="lhead"><div class="wrap"><button class="iconbtn" data-act="go-home" aria-label="Minimise workout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button><textarea id="atitle" rows="1" enterkeyhint="done" aria-label="Workout name">${esc(a.title)}</textarea><button class="iconbtn" data-act="focus" aria-label="Focus mode" title="Focus mode" style="${S.settings.focus?"color:var(--acc)":""}">${S.settings.focus?"◉":"◎"}</button><span class="clock${a.pat?" paused":""}" id="elapsed">${clk(aEl(a)/1000)}</span><button class="btn p sm" data-act="finish">Finish</button></div><div class="prog"><i id="aprog" style="width:${aProg()*100}%"></i></div></div>
+  return`<div class="lhead"><div class="wrap"><button class="iconbtn" data-act="go-home" aria-label="Minimise workout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button><textarea id="atitle" rows="1" enterkeyhint="done" aria-label="Workout name">${esc(a.title)}</textarea><button class="iconbtn" data-act="focus" aria-label="Focus mode" title="Focus mode" style="${S.settings.focus?"color:var(--acc)":""}">${S.settings.focus?"◉":"◎"}</button><span class="clock${a.pat?" paused":""}" id="elapsed">${clk(aEl(a)/1000)}</span><button class="btn p sm" data-act="finish">Finish</button></div><div class="prog pseg" id="aprog">${progSegs()}</div></div>
   <div class="wrap${S.settings.focus?" focusm":""}" id="logger">${a.pat?`<div class="card pzb"><div><b>⏸ Workout paused</b><span class="small mute">The clock is stopped. Take your time and come back when you are ready.</span></div><button class="btn big p" data-act="wresume">▶ Resume workout</button></div>`:""}${S.settings.focus&&a.exercises.length?(()=>{const A=a.exercises;if(!A.some(e=>e.o)){const k=Math.max(0,A.findIndex(e=>e.sets.some(s=>!s.done)));A[k].o=true}const c=A.findIndex(e=>e.o);return`<div class="fnav"><button class="btn" data-act="fnav" data-d="-1" ${c<=0?"disabled":""}>‹ Prev</button><b>${c+1} / ${A.length}</b><button class="btn" data-act="fnav" data-d="1" ${c>=A.length-1?"disabled":""}>Next ›</button></div>`})():""}${a.exercises.length?`<div class="card wst"><div><span>Duration</span><b id="wsd" class="acc${a.pat?" paused":""}">${clk(aEl(a)/1000)}</b><button class="pzbtn${a.pat?" on":""}" data-act="${a.pat?"wresume":"wpause"}">${a.pat?"▶ Resume":"⏸ Pause"}</button></div><div><span>Volume</span><b id="wsv">${kg(aVol())}</b></div><div><span>Sets</span><b id="wss">${aSets()}</b></div></div>`:""}${a.exercises.map((ex,i)=>exCard(ex,i)).join("")||'<div class="empty">Add your first exercise to begin.</div>'}
   <button class="btn big p" data-act="add-ex" style="margin:16px 0 10px">${IC.plus.replace("<svg",'<svg width="20" height="20"')} Add exercises</button>
   <button class="btn big danger" data-act="discard">Discard workout</button></div>`;
@@ -968,7 +1000,7 @@ function replaceFlow(oldName,cb){picker(ns=>{const n=ns[0];if(!n||n===oldName)re
   <button class="li" data-k="fresh"><span><span class="t">Start fresh</span><br><span class="s">أسجل أرقام جديدة لهذا الجهاز</span></span></button></div>`);
   el.addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(!b)return;closeSheet();cb(n,b.dataset.k==="keep");toast("Replaced with "+n)})},{single:true})}
 const freshRoutineEx=(n,old)=>{const p=prevSets(n);return{name:n,rest:old?.rest??null,sets:(p.length?p:[{},{},{}]).map(s=>({w:num(s.w),r:num(s.r)}))}};
-function updProg(){const e=$("#aprog");if(e)e.style.width=aProg()*100+"%";const v=$("#wsv");if(v)v.textContent=kg(aVol());const n=$("#wss");if(n)n.textContent=aSets()}
+function updProg(){const e=$("#aprog");if(e)e.innerHTML=progSegs();const v=$("#wsv");if(v)v.textContent=kg(aVol());const n=$("#wss");if(n)n.textContent=aSets()}
 
 /* rest timer */
 let actx=null,beepNodes=[];
@@ -1049,7 +1081,7 @@ function vHistory(){
 async function shareCard(id){const w=S.workouts[id];if(!w)return;const W=1080,H=1350,c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");
   const acc=getComputedStyle(document.documentElement).getPropertyValue("--acc").trim()||"#ff5a1f";
   x.fillStyle="#111214";x.fillRect(0,0,W,H);const g=x.createRadialGradient(W*.85,0,50,W*.85,0,900);g.addColorStop(0,acc+"55");g.addColorStop(1,"#11121400");x.fillStyle=g;x.fillRect(0,0,W,H);
-  x.fillStyle=acc;x.fillRect(0,0,W,14);x.fillStyle="#fff";x.font="800 44px Inter,system-ui,sans-serif";x.fillText("BH GYM",70,110);
+  x.fillStyle=acc;x.fillRect(0,0,W,14);drawLogo(x,70,58,72);x.fillStyle="#fff";x.font="800 46px Inter,system-ui,sans-serif";x.fillText("تمريني",160,104);x.fillStyle=acc;x.font="700 20px Inter,system-ui,sans-serif";x.fillText("T A M R E E N I",162,132);
   x.font="800 76px Inter,system-ui,sans-serif";x.fillText((w.title||"Workout").slice(0,24),70,220);x.fillStyle="#a3a39d";x.font="500 34px Inter,system-ui,sans-serif";x.fillText(dfmt(w.start,{weekday:"long",day:"numeric",month:"long",year:"numeric"}),70,275);
   const ex=w.exercises||[],sets=ex.reduce((n,e)=>n+e.sets.length,0),st=[["Duration",w.end?dur(new Date(w.end)-new Date(w.start)):"–"],["Volume",kg(wVol(w))],["Sets",String(sets)]];
   st.forEach(([k,v],i)=>{const X=70+i*320;x.fillStyle="#1d1f22";x.beginPath();x.roundRect(X,320,290,150,28);x.fill();x.fillStyle="#a3a39d";x.font="600 28px Inter,system-ui,sans-serif";x.fillText(k,X+28,368);x.fillStyle="#fff";x.font="800 50px Inter,system-ui,sans-serif";x.fillText(v,X+28,440)});
@@ -2424,7 +2456,7 @@ function settings(){
   <textarea id="bk" aria-label="Backup text"></textarea>
   <div class="row" style="margin-top:8px"><button class="btn" id="bcopy">Copy backup</button><button class="btn" id="bimp">Restore from pasted text</button></div>
   <div class="row" style="margin-top:8px"><button class="btn" id="bfile">Save backup file</button><button class="btn" id="bopen">Open backup file</button></div><input type="file" id="bfin" accept=".json,application/json,text/plain" hidden>
-  <p class="small mute ar" dir="rtl">عشان تنقل سجلاتك لنسخة ثانية من التطبيق: احفظ ملف النسخة الاحتياطية هنا، وافتحه من نفس المكان في النسخة الثانية.</p>`);
+  <p class="small mute ar" dir="rtl">عشان تنقل سجلاتك لنسخة ثانية من التطبيق: احفظ ملف النسخة الاحتياطية هنا، وافتحه من نفس المكان في النسخة الثانية.</p><div class="about">${LOGO(60)}<div><b>تمريني</b><span class="tm">TAMREENI</span><span class="small mute">دليلك للتمرين وسجل أرقامك · v2026.12</span></div></div>`);
   const saveS=()=>{st.rest=+el.querySelector("#sr").value;st.goal=+el.querySelector("#sg").value;st.sound=false;st.vib=el.querySelector("#sv").checked;put("meta/settings",clone(st))};
   el.addEventListener("change",e=>{if(["sr","sg","sv"].includes(e.target.id)){saveS();if(view==="home")render()}if(e.target.id==="sth"){st.theme=e.target.value;put("meta/settings",clone(st));applyTheme()}});
   el.addEventListener("click",e=>{const b=e.target.closest("[data-acc]");if(!b)return;st.acc=b.dataset.acc;put("meta/settings",clone(st));applyTheme();el.querySelectorAll("[data-acc]").forEach(x=>x.setAttribute("aria-pressed",x===b))});
