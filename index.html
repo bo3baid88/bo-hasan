@@ -1311,9 +1311,9 @@ function filterSheet(kind,F=EF,p=""){
   const cnt=f=>filterEx({...F,...f}).length;
   const card=(v,lab,ic,cur)=>{const n=kind==="m"?cnt({m:v,r:v===F.m?F.r:""}):cnt({e:v});return`<button class="fcard" data-act="${p}${kind==="m"?"fm":"fe"}" data-${kind}="${esc(v)}" aria-pressed="${cur}" ${n||!v?"":"disabled"}><span class="fic">${ic}</span><span><b>${esc(lab)}</b><small>${n}</small></span></button>`};
   let body;
-  if(kind==="m"){const U=["Abs","Back (Lats)","Biceps","Chest","Forearms","Lower Back","Neck","Obliques","Shoulders","Traps","Triceps","Upper Back"],L=["Abductors","Adductors","Calves","Glutes","Hamstrings","Quads"];
+  if(kind==="m"){const GR=[["الصدر والكتفان",["Chest","Shoulders","Neck"]],["الظهر",["Traps","Upper Back","Back (Lats)","Lower Back"]],["الذراعان",["Biceps","Triceps","Forearms"]],["البطن",["Abs","Obliques"]],["الأرجل",["Glutes","Quads","Hamstrings","Adductors","Abductors","Calves"]],["أخرى",["Full Body"]]];
     const g=a=>`<div class="fgrid">${a.map(m=>card(m,m,mIcon(m),F.m===m)).join("")}</div>`;
-    body=`<div class="fgrid">${card("","كل العضلات",mIcon(""),!F.m)}</div><h3 class="fsec">${AR("الجزء العلوي")}</h3>${g(U)}<h3 class="fsec">${AR("الجزء السفلي")}</h3>${g(L)}<h3 class="fsec">${AR("أخرى")}</h3>${g(["Full Body"])}`}
+    body=`<div class="fgrid">${card("","كل العضلات",mIcon(""),!F.m)}</div>${GR.map(([t,a])=>`<h3 class="fsec">${AR(t)}</h3>${g(a)}`).join("")}`}
   else body=`<div class="fgrid">${card("","كل الأدوات",eIcon(""),!F.e)}${EQUIP.filter(e=>e!=="Cardio Machine").map(e=>card(e,e,eIcon(e),F.e===e)).join("")}</div>`;
   sheet(head(kind==="m"?"العضلة":"الأداة")+`<div class="fsh">${body}</div>`,{full:true});
 }
