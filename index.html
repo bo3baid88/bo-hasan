@@ -418,6 +418,10 @@ tr.sdragging,.rset.sdragging{transition:none;position:relative;z-index:5;backgro
 .rdh{flex:none;align-self:center;width:20px;margin-right:-4px;display:grid;place-items:center;min-height:56px;font-size:20px;line-height:1;color:var(--mute,#8a8a85);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
 .rrow[data-id]{transition:transform .14s}
 .rrow.rdragging{transition:none;position:relative;z-index:5;background:var(--card,#16171b);box-shadow:0 10px 26px rgb(0 0 0/.55);border-radius:14px}
+.swc.fin .finic{text-align:center;font-size:40px;line-height:1;margin-bottom:8px}
+.swc.fin h3{margin:0 0 8px;font:700 24px "Barlow Condensed",sans-serif}
+.swc.fin p{color:#b9b9b3;font-size:15px}
+.swc .ok{background:var(--acc,#ff5a1f);color:#fff}
 </style>
 </head>
 <body>
@@ -887,6 +891,15 @@ function askNotif(){try{if(!window.claude&&"Notification" in window&&Notificatio
 function restNotify(){try{if(!document.hidden||S.settings.vib===false||!("Notification" in window)||Notification.permission!=="granted"||!navigator.serviceWorker)return;
   navigator.serviceWorker.ready.then(r=>r.showNotification("⏱ Rest over",{body:nextUp(),tag:"bh-rest",renotify:true,vibrate:[400,150,400,150,600],requireInteraction:false,icon:"icon-192.png",badge:"icon-192.png",data:{url:location.href}})).catch(()=>{})}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&navigator.serviceWorker)navigator.serviceWorker.ready.then(r=>r.getNotifications({tag:"bh-rest"})).then(n=>n&&n.forEach(x=>x.close())).catch(()=>{})});
+
+/* ---------- all sets done: offer to finish ---------- */
+function allDoneCheck(){const a=S.active;if(!a||!a.exercises.length||document.querySelector(".swc"))return;
+  if(!a.exercises.every(e=>e.sets.length&&e.sets.every(x=>x.done)))return;
+  stopTimer();try{S.settings.vib!==false&&navigator.vibrate&&navigator.vibrate([80,60,80])}catch(e){}
+  const n=a.exercises.reduce((t,e)=>t+e.sets.length,0),o=document.createElement("div");o.className="swc fin";
+  o.innerHTML=`<div class="box" role="alertdialog" aria-modal="true"><div class="finic">🏁</div><h3>All sets done!</h3><p>You finished all ${n} sets in ${a.exercises.length} exercise${a.exercises.length===1?"":"s"}. Do you want to finish the workout?</p><button class="ok">Finish workout</button><button class="can">Not yet</button></div>`;
+  document.body.append(o);const end=()=>o.remove();
+  o.querySelector(".ok").onclick=()=>{end();finishSheet()};o.querySelector(".can").onclick=end;o.onclick=e=>{if(e.target===o)end()}}
 function vLogger(){
   const a=S.active;
   return`<div class="lhead"><div class="wrap"><button class="iconbtn" data-act="go-home" aria-label="Minimise workout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button><textarea id="atitle" rows="1" enterkeyhint="done" aria-label="Workout name">${esc(a.title)}</textarea><button class="iconbtn" data-act="focus" aria-label="Focus mode" title="Focus mode" style="${S.settings.focus?"color:var(--acc)":""}">${S.settings.focus?"◉":"◎"}</button><span class="clock${a.pat?" paused":""}" id="elapsed">${clk(aEl(a)/1000)}</span><button class="btn p sm" data-act="finish">Finish</button></div><div class="prog"><i id="aprog" style="width:${aProg()*100}%"></i></div></div>
@@ -2506,7 +2519,7 @@ document.addEventListener("click",e=>{
   case"check":{const tr=b.closest("tr"),j=+tr.dataset.j,ex=S.active.exercises[i],s=ex.sets[j];
     if(!s.done){const wi=tr.querySelector(".wi"),ri=tr.querySelector(".ri");if(wi.value===""&&wi.placeholder){wi.value=wi.placeholder;s.w=wi.placeholder}if(ri.value===""&&ri.placeholder){const v=ri.placeholder.split("-")[0];ri.value=v;s.r=v}
       if(ri.value===""&&wi.value===""){toast("Enter the weight and reps first");return}
-      if(S.active.pat)resumeW();s.done=true;tr.classList.add("done");
+      if(S.active.pat)resumeW();s.done=true;tr.classList.add("done");setTimeout(allDoneCheck,700);
       {const ce=e1(num(s.w),num(s.r));if(ce>0&&!isCardio(ex.name)){let best=0;for(const h2 of idx()[ex.name]||[])for(const x of h2.sets)best=Math.max(best,e1(num(x.w),num(x.r)));for(const [k2,x] of ex.sets.entries())if(k2!==j&&x.done)best=Math.max(best,e1(num(x.w),num(x.r)));if(best>0&&ce>best+.05){confetti();toast("🏆 New record! "+fw(num(s.w))+" kg × "+num(s.r))}}}
       const A=S.active.exercises,nd=ex.sets[j+1];let nx=null,nxDone=0;
       if(ex.ss)for(let k=i+1;k<A.length&&A[k].ss===ex.ss;k++)if(A[k].sets.some(x=>!x.done)){nx=k;break}
