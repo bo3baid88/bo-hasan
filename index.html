@@ -204,6 +204,8 @@ tr.done .n{color:var(--good)}
 .cal b{font-size:11px;color:var(--mute);text-align:center;font-weight:600}
 .cal span{aspect-ratio:1;border-radius:10px;display:grid;place-items:center;font-size:13px;font-weight:600;color:var(--mute);background:var(--card2)}
 .cal span.x{background:none}
+.cal span[data-act]{cursor:pointer}.cal span.on:active{transform:scale(.92)}
+.hc.flash{animation:hcf 1.6s}@keyframes hcf{0%,60%{box-shadow:0 0 0 2px var(--acc)}100%{box-shadow:0 0 0 2px transparent}}
 .cal span.on{background:var(--acc);color:#fff}
 .cal span.td{box-shadow:inset 0 0 0 2px var(--ink);color:var(--ink)}
 .hc{display:block;width:100%;text-align:start;margin-bottom:10px;padding:16px}
@@ -450,6 +452,7 @@ bdi.ar{letter-spacing:0!important;text-transform:none!important;font-family:"Not
 .toast,.rest .nx,.swc h3,.swc p{unicode-bidi:plaintext}
 .hint .sp{flex:1;min-width:0}
 .fbtn small bdi.ar,.fbtn b bdi.ar{font-size:inherit}
+#updbar{position:fixed;left:12px;right:12px;bottom:calc(var(--tab) + 14px);z-index:90;display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card2);border:1px solid var(--acc);color:var(--ink);padding:10px 12px 10px 16px;border-radius:14px;font-weight:600;font-size:14px;box-shadow:0 8px 30px #0008;animation:fd .25s}#updbar button{background:var(--acc);color:#fff;border-radius:10px;padding:8px 14px;font-weight:700;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -1077,7 +1080,7 @@ function saveWorkout(){
 let calM=null;
 function hCard(id,w){
   const ms=w.end?new Date(w.end)-new Date(w.start):0,d=new Date(w.start);
-  return`<button class="card hc" data-act="wopen" data-sw="workout" data-swl="${esc(w.title||"Workout")}" data-id="${esc(id)}"><div class="top"><div class="dt"><b>${d.getDate()}</b><span>${A(d.toLocaleDateString("ar-u-nu-latn",{month:"long"}))}</span></div>
+  return`<button class="card hc" data-day="${dayKey(w.start)}" data-act="wopen" data-sw="workout" data-swl="${esc(w.title||"Workout")}" data-id="${esc(id)}"><div class="top"><div class="dt"><b>${d.getDate()}</b><span>${A(d.toLocaleDateString("ar-u-nu-latn",{month:"long"}))}</span></div>
   <div class="sp"><h3>${esc(w.title||"Workout")}</h3><div class="small mute">${A(`${dfA(w.start,{weekday:"long"})} · ${tfmt(w.start)}${ms>0?" · "+durA(ms):""} · <bdi dir="ltr" style="white-space:nowrap">${kg(wVol(w))}</bdi>`)}</div></div></div>
   <div class="hl">${(w.exercises||[]).map(e=>{const b=sstat(e.sets).best;return`<span>${esc(dnm(e.name))}</span><span></span>`}).join("")}</div></button>`;
 }
@@ -1088,7 +1091,7 @@ function vHistory(){
   const on=new Set(all.map(([,w])=>dayKey(w.start))),today=dayKey(new Date());
   const inMonth=all.filter(([,w])=>{const d=new Date(w.start);return d.getFullYear()===y&&d.getMonth()===mo});
   let cal=["M","T","W","T","F","S","S"].map(d=>`<b>${d}</b>`).join("")+"<span class='x'></span>".repeat(first);
-  for(let d=1;d<=days;d++){const k=y+"-"+mo+"-"+d;cal+=`<span class="${on.has(k)?"on":""} ${k===today?"td":""}">${d}</span>`}
+  for(let d=1;d<=days;d++){const k=y+"-"+mo+"-"+d;cal+=`<span data-act="calday" data-k="${k}" class="${on.has(k)?"on":""} ${k===today?"td":""}">${d}</span>`}
   let list="",cur="";
   for(const [id,w] of all){const m=dfA(w.start,{month:"long",year:"numeric"});if(m!==cur){cur=m;list+=`<div class="month">${AR(m)}</div>`}list+=hCard(id,w)}
   return ph("السجل",`<span class="small mute">${AR(nWA(all.length))}</span>`)+`<div class="wrap">
@@ -2320,9 +2323,14 @@ async function offlineSync(){
     }
     await c.put("__meta",new Response(JSON.stringify(nm)));OFF.ok=Object.keys(nm).filter(x=>!x.startsWith("__")).length===ent.length;
     const el=document.getElementById("offst");if(el)el.textContent=offTxt();
+    if(!APPV)APPV=F.__v;
     if(old.__v&&old.__v!==F.__v)toast("تم تحديث التطبيق");
   }catch(e){const el=document.getElementById("offst");if(el)el.textContent=navigator.onLine?"سيكتمل الحفظ في المرة القادمة.":"سيستمر الحفظ عند اتصالك بالإنترنت."}
 }
+let APPV=null;
+function showUpd(){if(document.getElementById("updbar"))return;const d=document.createElement("div");d.id="updbar";d.setAttribute("dir","rtl");d.innerHTML='<span>🔄 يتوفر تحديث جديد للتطبيق</span><button type="button">حدّث الآن</button>';d.querySelector("button").onclick=()=>{if(S.active)saveActive();location.reload()};document.body.append(d)}
+async function chkUpd(manual){try{const F=await (await fetch("files.json",{cache:"no-store"})).json();if(!APPV){APPV=F.__v;if(manual)toast("لديك آخر نسخة");return}if(F.__v!==APPV)showUpd();else if(manual)toast("لديك آخر نسخة")}catch(e){if(manual)toast("تعذّر التحقق، تأكد من اتصالك بالإنترنت")}}
+if(!window.claude&&location.protocol!=="file:"){document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")chkUpd()});setInterval(()=>{if(document.visibilityState==="visible")chkUpd()},30*60*1000);document.addEventListener("click",e=>{if(e.target.closest('[data-act="chkupd"]'))chkUpd(true)})}
 if(!window.claude&&"serviceWorker" in navigator&&location.protocol!=="file:"){navigator.serviceWorker.register("sw.js").then(()=>{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});offlineSync()}).catch(()=>{})}
 function settings(){
   const st=S.settings;
@@ -2334,7 +2342,7 @@ function settings(){
   <h3 style="margin-top:22px">${A("المظهر")}</h3>
   <label class="lbl" for="sth">${A("السمة")}</label><select id="sth"><option value="">تلقائي (حسب إعداد الهاتف)</option><option value="dark" ${st.theme==="dark"?"selected":""}>داكن</option><option value="light" ${st.theme==="light"?"selected":""}>فاتح</option></select>
   <span class="lbl">${A("اللون الرئيسي")}</span><div class="swatches">${Object.entries(ACCS).map(([k,v])=>`<button data-acc="${k}" style="background:${v[0]}" aria-pressed="${(st.acc||"orange")===k}" aria-label="${k}"></button>`).join("")}</div>
-  ${window.claude?"":`<h3 style="margin-top:22px">${A("العمل دون إنترنت")}</h3><p class="small mute" dir="rtl" id="offst">${offTxt()}</p>`}<h3 style="margin-top:22px">${A("مصادر الصور")}</h3><p class="small mute" dir="rtl">صور الأجهزة مأخوذة من الكتالوجات والصفحات الرسمية للشركات المصنّعة، وتوضّح صفحة كل تمرين الجهاز الذي تُظهره صورته.</p><button class="btn sm" id="credits">${A("عرض كل المصادر")}</button>
+  ${window.claude?"":`<h3 style="margin-top:22px">${A("التحديثات")}</h3><p class="small mute" dir="rtl">يُحدَّث التطبيق باستمرار بتمارين وأجهزة وميزات جديدة. عند وجود تحديث يظهر شريط «يتوفر تحديث جديد»، فاضغط «حدّث الآن». ويمكنك أيضًا إغلاق التطبيق وفتحه من جديد بين حين وآخر لتحصل على آخر نسخة.</p><button class="btn ghost" data-act="chkupd" style="margin-top:8px">${A("تحقّق من وجود تحديث")}</button><h3 style="margin-top:22px">${A("العمل دون إنترنت")}</h3><p class="small mute" dir="rtl" id="offst">${offTxt()}</p>`}<h3 style="margin-top:22px">${A("مصادر الصور")}</h3><p class="small mute" dir="rtl">صور الأجهزة مأخوذة من الكتالوجات والصفحات الرسمية للشركات المصنّعة، وتوضّح صفحة كل تمرين الجهاز الذي تُظهره صورته.</p><button class="btn sm" id="credits">${A("عرض كل المصادر")}</button>
   <h3 style="margin-top:22px">${A("النسخة الاحتياطية")}</h3>
   <p class="small mute" dir="rtl">انسخ كل بياناتك كنص للاحتفاظ بنسخة احتياطية، أو الصق نسخة سابقة لاستعادتها.</p>
   <textarea id="bk" aria-label="Backup text"></textarea>
@@ -2477,6 +2485,7 @@ document.addEventListener("click",e=>{
   case"repeat":{const w=S.workouts[b.dataset.id];closeSheet();startWorkout(w.title,w.exercises.map(e=>({name:e.name,rest:e.rest??null,...(e.ss?{ss:e.ss}:{}),sets:e.sets.map(s=>newSet({tw:num(s.w),tr:num(s.r),t:s.t}))})),w.routineId);break}
   case"wdel":if(b.dataset.sure){delete S.workouts[b.dataset.id];IDX=null;put("workouts/"+b.dataset.id,null);closeSheet();render();toast("تم حذف التمرين")}else{b.dataset.sure=1;b.textContent="اضغط مرة أخرى للحذف"}break;
   case"calp":calM.setMonth(calM.getMonth()-1);render();break;
+  case"calday":{const k=b.dataset.k,ws=sorted().filter(([,w])=>dayKey(w.start)===k);if(!ws.length){toast("لا يوجد تمرين مسجّل في هذا اليوم");break}if(ws.length===1){wDetail(ws[0][0]);break}const cs=[...document.querySelectorAll(`.hc[data-day="${k}"]`)];if(cs[0]){cs[0].scrollIntoView({behavior:"smooth",block:"center"});cs.forEach(c=>{c.classList.remove("flash");void c.offsetWidth;c.classList.add("flash")})}toast(`${nWA(ws.length)} في هذا اليوم`);break}
   case"caln":calM.setMonth(calM.getMonth()+1);render();break;
   case"pm":PM=b.dataset.k;$("#pbody").innerHTML=exProgress(PX);drawCharts();break;
   case"toprog":PX=b.dataset.n;while(sheets.length)closeSheet();if(view==="progress")render();else nav("#progress");break;
