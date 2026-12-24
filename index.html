@@ -443,6 +443,10 @@ tr.sdragging,.rset.sdragging{transition:none;position:relative;z-index:5;backgro
 .about .logo{flex:none;border-radius:14px}
 .about b{display:block;font:800 22px "Noto Sans Arabic",Inter,system-ui,sans-serif}
 .about .tm{display:block;color:var(--acc);font:700 11px Inter,sans-serif;letter-spacing:.32em;margin:2px 0 4px}
+bdi.ar{letter-spacing:0!important;text-transform:none!important;font-family:"Noto Sans Arabic","Segoe UI",Tahoma,system-ui,sans-serif}
+.tabs bdi.ar{font-size:11px}
+.hc .dt bdi.ar{font-size:10px}
+[dir=rtl].small,[dir=rtl].meta{text-align:right}
 </style>
 </head>
 <body>
@@ -458,11 +462,11 @@ tr.sdragging,.rset.sdragging{transition:none;position:relative;z-index:5;backgro
 <button class="resume" id="resume" data-act="resume" aria-label="Resume workout"><span>Workout in progress</span><b id="rclock">0:00</b><span class="go">Resume</span></button>
 <input type="file" id="pfile" accept="image/*" hidden>
 <nav class="tabs"><div class="wrap">
-  <a href="#home" data-v="home"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span>Home</a>
-  <a href="#train" data-v="train"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/></svg></span>Train</a>
-  <a href="#history" data-v="history"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></span>History</a>
-  <a href="#progress" data-v="progress"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M6 16l4-5 3 3 6-8"/></svg></span>Progress</a>
-  <a href="#library" data-v="library"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5h16M4 12h16M4 19h10"/></svg></span>Library</a>
+  <a href="#home" data-v="home"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span><bdi class="ar" dir="rtl">الرئيسية</bdi></a>
+  <a href="#train" data-v="train"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/></svg></span><bdi class="ar" dir="rtl">التدريب</bdi></a>
+  <a href="#history" data-v="history"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></span><bdi class="ar" dir="rtl">السجل</bdi></a>
+  <a href="#progress" data-v="progress"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M6 16l4-5 3 3 6-8"/></svg></span><bdi class="ar" dir="rtl">التقدم</bdi></a>
+  <a href="#library" data-v="library"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5h16M4 12h16M4 19h10"/></svg></span><bdi class="ar" dir="rtl">المكتبة</bdi></a>
 </div></nav>
 
 <script>
@@ -711,7 +715,7 @@ const tfmt=iso=>new Date(iso).toLocaleTimeString("en-GB",{hour:"2-digit",minute:
 const dur=ms=>{const m=Math.round(ms/6e4);return m>=60?Math.floor(m/60)+"h "+(m%60)+"m":m+" min"};
 const clk=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return(h?h+":"+String(m).padStart(2,"0"):m)+":"+String(x).padStart(2,"0")};
 const ph=(title,extra="")=>`<header class="ph"><div class="wrap"><h1>${title}</h1>${extra}</div></header>`;
-const syncBadge=()=>`<span class="sync ${mode==="cloud"?"on":""}" id="sync"><i></i>${mode==="cloud"?"Synced":"This device"}</span>`;
+const syncBadge=()=>`<span class="sync ${mode==="cloud"?"on":""}" id="sync"><i></i>${A(mode==="cloud"?"متزامن":"على هذا الجهاز")}</span>`;
 function ring(p,c){const r=22,L=2*Math.PI*r;return`<svg class="ring" viewBox="0 0 54 54"><circle cx="27" cy="27" r="${r}" fill="none" stroke="var(--line)" stroke-width="6"/><circle cx="27" cy="27" r="${r}" fill="none" stroke="${c||"var(--acc)"}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${L}" stroke-dashoffset="${L*(1-Math.min(1,p))}" transform="rotate(-90 27 27)"/></svg>`}
 
 /* ---------- routing ---------- */
@@ -738,15 +742,15 @@ function coachTips(){const out=[],now=Date.now(),I=idx();
     const b=a=>Math.max(0,...a.flatMap(s=>s.sets.filter(x=>x.done!==false).map(x=>e1(num(x.w),num(x.r)))));
     const rec=b(L.slice(0,3)),old=b(L.slice(3).filter(s=>now-new Date(s.date)<120*MS_DAY));
     if(old>0&&rec<=old*1.005)out.push({k:"plat",n})}
-  const tips=out.slice(0,3).map(t=>`<button class="li" data-act="info" data-n="${esc(t.n)}"><span class="medal">📉</span><span class="sp" dir="rtl"><span class="t" dir="ltr">${esc(dnm(t.n))}</span><br><span class="s">ما تطوّرت آخر 3 مرات. جرّب: غيّر نطاق العدات (مثلاً 6–8 بدل 10–12)، أو القبضة، أو بدّله بجهاز بديل لأسبوعين.</span></span></button>`);
+  const tips=out.slice(0,3).map(t=>`<button class="li" data-act="info" data-n="${esc(t.n)}"><span class="medal">📉</span><span class="sp" dir="rtl"><span class="t" dir="ltr">${esc(dnm(t.n))}</span><br><span class="s">لم يتحسّن أداؤك في آخر 3 مرات. جرّب تغيير نطاق الـ reps (مثلًا 6–8 بدلًا من 10–12)، أو تغيير القبضة، أو استبداله بجهاز بديل لمدة أسبوعين.</span></span></button>`);
   const sw=streakWeeks(),dl=S.settings.deloadAt||0;
-  if(sw>=6&&now-dl>6*7*MS_DAY)tips.unshift(`<div class="li"><span class="medal">🧘</span><span class="sp" dir="rtl"><span class="t">وقت أسبوع تخفيف (Deload)</span><br><span class="s">لك ${sw} أسابيع تتمرن ورا بعض. أسبوع خفيف: نفس التمارين بـ 50–60% من الوزن ونص عدد الجولات، عشان جسمك يرتاح وترجع أقوى.</span></span><button class="btn sm" data-act="deload-ok">تم</button></div>`);
-  return tips.length?`<div class="sec"><h2>Coach</h2><span class="small mute">نصائح من سجلك</span></div><div class="card list" style="padding:6px 16px">${tips.join("")}</div>`:""}
+  if(sw>=6&&now-dl>6*7*MS_DAY)tips.unshift(`<div class="li"><span class="medal">🧘</span><span class="sp" dir="rtl"><span class="t">حان وقت أسبوع التخفيف (Deload)</span><br><span class="s">تدرّبت ${sw} أسابيع متتالية. في أسبوع التخفيف: التمارين نفسها بـ 50–60% من الوزن ونصف عدد الـ sets، ليرتاح جسمك وتعود أقوى.</span></span><button class="btn sm" data-act="deload-ok">${A("تم")}</button></div>`);
+  return tips.length?`<div class="sec"><h2>${A("المدرب")}</h2></div><div class="card list" style="padding:6px 16px">${tips.join("")}</div>`:""}
 function bkTextG(){return JSON.stringify({app:"liftlog",v:1,workouts:S.workouts,routines:S.routines,custom:S.custom,edits:S.edits,settings:S.settings})}
 async function saveBackupG(){const fn="Tamreeni-backup-"+new Date().toLocaleDateString("en-CA")+".json";let ok=false;
   if(window.claude&&window.claude.use){try{const dl=await window.claude.use("downloads");if(dl){await dl.save({filename:fn,data:bkTextG()});ok=true}}catch(e){}}
   if(!ok){try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([bkTextG()],{type:"application/json"}));a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);ok=true}catch(e){}}
-  if(ok){S.settings.bkAt=Date.now();put("meta/settings",clone(S.settings));toast("Backup file saved")}else toast("Backup not saved")}
+  if(ok){S.settings.bkAt=Date.now();put("meta/settings",clone(S.settings));toast("تم حفظ ملف النسخة الاحتياطية")}else toast("لم تُحفظ النسخة الاحتياطية")}
 function weekMuscles(ws){const c={};
   for(const [,w] of sorted()){if(new Date(w.start)<ws)break;for(const e of w.exercises||[]){const i=exInfo(e.name);if(i.m==="Cardio")continue;const n=(e.sets||[]).filter(s=>s.done!==false).length;if(!n)continue;
     const pm=i.m==="Full Body"?i.s:[i.m];for(const m of pm)c[m]=(c[m]||0)+n;if(i.m!=="Full Body")for(const m of i.s)if(!pm.includes(m))c[m]=(c[m]||0)+n/2}}
@@ -755,11 +759,20 @@ function weekMapCard(ws){const c=weekMuscles(ws),lv=n=>!n?0:n<6?1:n<10?2:3,cls={
   for(const [g,rs] of Object.entries(ANAT.g||{})){const l=lv(c[g]);if(!l)continue;for(const r of rs)if(!cls[r]||nm.indexOf(cls[r])<l)cls[r]=nm[l]}
   const L=Object.entries(c).filter(([,n])=>n>=1).sort((a,b)=>b[1]-a[1]);
   const missing=["Chest","Shoulders","Back (Lats)","Upper Back","Biceps","Triceps","Quads","Hamstrings","Glutes","Calves","Abs"].filter(m=>!c[m]);
-  return`<div class="sec"><h2>This week's muscles</h2><span class="small mute">sets since Monday</span></div>
+  return`<div class="sec"><h2>${A("عضلات هذا الأسبوع")}</h2><span class="small mute">${A("sets منذ الاثنين")}</span></div>
     <div class="card rec wkm"><div>${anatSvg(cls)}</div>
-    <ul>${L.length?L.slice(0,8).map(([m,n])=>`<li><i style="background:${["","#4f7fe0","#e0642a","#cf2f16"][lv(n)]}"></i><div><b>${esc(m)}</b><span>${Math.round(n*2)/2} sets</span></div></li>`).join(""):`<li><div><span>No sets logged this week yet</span></div></li>`}
-    ${L.length&&missing.length?`<li><i style="background:var(--line)"></i><div><b>Not trained yet</b><span>${esc(missing.join(", "))}</span></div></li>`:""}</ul>
-    <p class="small mute" style="grid-column:1/-1;margin:6px 0 0">🔵 1–5 sets · 🟠 6–9 · 🔴 10+ (secondary muscles count as half)</p></div>`}
+    <ul>${L.length?L.slice(0,8).map(([m,n])=>`<li><i style="background:${["","#4f7fe0","#e0642a","#cf2f16"][lv(n)]}"></i><div><b>${esc(m)}</b><span>${Math.round(n*2)/2} sets</span></div></li>`).join(""):`<li><div><span>${A("لم تُسجَّل أي sets هذا الأسبوع بعد")}</span></div></li>`}
+    ${L.length&&missing.length?`<li><i style="background:var(--line)"></i><div><b>${A("لم تُدرَّب بعد")}</b><span>${esc(missing.join(", "))}</span></div></li>`:""}</ul>
+    <p class="small mute" style="grid-column:1/-1;margin:6px 0 0">🔵 1–5 sets · 🟠 6–9 · 🔴 10+<br>${A("تُحتسب العضلات الثانوية بنصف القيمة")}</p></div>`}
+
+/* ---------- Arabic UI helpers ---------- */
+const A=s=>`<bdi class="ar" dir="rtl">${s}</bdi>`;
+const dfA=(iso,o)=>new Date(iso).toLocaleDateString("ar-u-nu-latn",o||{weekday:"short",day:"numeric",month:"short"});
+function agoA(iso){const a=new Date(iso),n=new Date();a.setHours(0,0,0,0);n.setHours(0,0,0,0);const d=Math.round((n-a)/MS_DAY);
+  if(d<=0)return"اليوم";if(d===1)return"أمس";if(d===2)return"منذ يومين";if(d<=10)return"منذ "+d+" أيام";if(d<14)return"منذ "+d+" يومًا";
+  const w=Math.round(d/7);if(d<60)return w===2?"منذ أسبوعين":"منذ "+w+" أسابيع";const m=Math.round(d/30);return m===2?"منذ شهرين":m<=10?"منذ "+m+" أشهر":"منذ "+m+" شهرًا"}
+const durA=ms=>{const m=Math.round(ms/6e4);return m>=60?Math.floor(m/60)+" س "+(m%60)+" د":m+" دقيقة"};
+const nExA=n=>n===1?"تمرين واحد":n===2?"تمرينان":n<=10?n+" تمارين":n+" تمرينًا";
 function vHome(){
   const now=new Date(),hr=now.getHours(),all=sorted();
   const ws=weekStart(now),wk=all.filter(([,w])=>new Date(w.start)>=ws);
@@ -772,36 +785,36 @@ function vHome(){
   const nx=nextRoutine();const rec=recovery();const prs=prEvents().filter(p=>now-new Date(p.date)<30*MS_DAY).slice(0,4);
   let hero;
   if(S.active){const a=S.active,tot=a.exercises.reduce((n,e)=>n+e.sets.length,0),dn=a.exercises.reduce((n,e)=>n+e.sets.filter(s=>s.done).length,0);
-    hero=`<div class="card next" style="--c:var(--acc)"><div class="band"></div><div class="glow"></div><div class="in"><div class="eyebrow">${a.pat?"⏸ Workout paused":"Workout in progress"}</div><h2>${esc(a.title)}</h2><div class="meta">${dn} of ${tot} sets done · started ${tfmt(new Date(a.start).toISOString())}</div><div style="margin-top:18px"><button class="btn big p" data-act="resume">Resume workout</button></div></div></div>`}
+    hero=`<div class="card next" style="--c:var(--acc)"><div class="band"></div><div class="glow"></div><div class="in"><div class="eyebrow">${A(a.pat?"⏸ التمرين متوقف مؤقتًا":"تمرين قيد التنفيذ")}</div><h2>${esc(a.title)}</h2><div class="meta">${A(`أُنجز ${dn} من ${tot} sets · بدأ ${tfmt(new Date(a.start).toISOString())}`)}</div><div style="margin-top:18px"><button class="btn big p" data-act="resume">${A("استئناف التمرين")}</button></div></div></div>`}
   else if(nx){const [id,r]=nx,lw2=lastOfRoutine(id,r);
-    hero=`<div class="card next" style="--c:${esc(r.color||"#ff5a1f")}"><div class="band"></div><div class="glow"></div><div class="in"><div class="eyebrow">Up next in your program</div><h2>${esc(r.title)}</h2>
-    <div class="meta">${(r.exercises||[]).length} exercises · about ${estMin(r)} min${lw2?" · last done "+ago(lw2.start):""}</div>
-    <ul>${(r.exercises||[]).slice(0,5).map(e=>`<li><span>${esc(dnm(e.name))}${nb(e.name)}</span></li>`).join("")}${(r.exercises||[]).length>5?`<li class="small" style="color:#a3a39d">+ ${(r.exercises||[]).length-5} more</li>`:""}</ul>
-    <div class="row"><button class="btn big p sp" data-act="r-start" data-id="${esc(id)}">Start workout</button><button class="btn ghost" data-act="r-view" data-id="${esc(id)}">View details</button></div></div></div>`}
-  else hero=`<div class="card next"><div class="in"><div class="eyebrow">Get started</div><h2>Build your first routine</h2><p class="meta">Save the exercises you do on each training day, then start them with one tap.</p><div class="row" style="margin-top:14px"><button class="btn big p sp" data-act="r-new">Create routine</button><button class="btn ghost" data-act="start-empty">Empty workout</button></div></div></div>`;
+    hero=`<div class="card next" style="--c:${esc(r.color||"#ff5a1f")}"><div class="band"></div><div class="glow"></div><div class="in"><div class="eyebrow">${A("التمرين القادم في برنامجك")}</div><h2>${esc(r.title)}</h2>
+    <div class="meta">${A(`${nExA((r.exercises||[]).length)} · نحو ${estMin(r)} دقيقة${lw2?" · آخر مرة "+agoA(lw2.start):""}`)}</div>
+    <ul>${(r.exercises||[]).slice(0,5).map(e=>`<li><span>${esc(dnm(e.name))}${nb(e.name)}</span></li>`).join("")}${(r.exercises||[]).length>5?`<li class="small" style="color:#a3a39d">${A(`+ ${(r.exercises||[]).length-5} أخرى`)}</li>`:""}</ul>
+    <div class="row"><button class="btn big p sp" data-act="r-start" data-id="${esc(id)}">${A("ابدأ التمرين")}</button><button class="btn ghost" data-act="r-view" data-id="${esc(id)}">${A("التفاصيل")}</button></div></div></div>`}
+  else hero=`<div class="card next"><div class="in"><div class="eyebrow">${A("لنبدأ")}</div><h2>${A("أنشئ روتينك الأول")}</h2><p class="meta" dir="rtl">احفظ التمارين التي تؤديها في كل يوم تدريب، ثم ابدأها بلمسة واحدة.</p><div class="row" style="margin-top:14px"><button class="btn big p sp" data-act="r-new">${A("إنشاء روتين")}</button><button class="btn ghost" data-act="start-empty">${A("تمرين فارغ")}</button></div></div></div>`;
   const dn=["M","T","W","T","F","S","S"];
   const recM=["Chest","Shoulders","Back (Lats)","Upper Back","Biceps","Triceps","Quads","Hamstrings","Glutes","Abs","Calves"];
   const tired=recM.filter(m=>rec.lvl(m)===3),mid=recM.filter(m=>rec.lvl(m)===2),fresh=recM.filter(m=>!rec.lvl(m));
-  return`<header class="ph home"><div class="wrap"><div class="sp"><div class="brand">${LOGO(28)}<b>تمريني</b></div><div class="eyebrow">${dfmt(now.toISOString(),{weekday:"long",day:"numeric",month:"long"})}</div><h1 class="greet">${greet(hr)}</h1></div>${syncBadge()}<button class="iconbtn" data-act="settings" aria-label="Settings">${IC.gear}</button></div></header>
+  return`<header class="ph home"><div class="wrap"><div class="sp"><div class="brand">${LOGO(28)}<b>تمريني</b></div><div class="eyebrow">${A(dfA(now.toISOString(),{weekday:"long",day:"numeric",month:"long"}))}</div><h1 class="greet">${greet(hr)}</h1></div>${syncBadge()}<button class="iconbtn" data-act="settings" aria-label="الإعدادات">${IC.gear}</button></div></header>
   <div class="wrap">
     <div class="week">${dn.map((d,i)=>{const x=new Date(ws);x.setDate(x.getDate()+i);const k=dayKey(x);return`<div class="day ${days.has(k)?"done":""} ${k===dayKey(now)?"today":""}">${d}<i>${x.getDate()}</i></div>`}).join("")}</div>
     ${hero}
     <div class="stats">
-      <div class="card stat" style="position:relative"><b>${doneDays}/${goal}</b><span>days this week</span><div style="position:absolute;right:10px;top:10px">${ring(doneDays/goal)}</div></div>
-      <div class="card stat"><b>${kshort(vol)}</b><span>kg this week${ch!=null?` <em class="${ch>=0?"up":"down"}">${ch>=0?"+":""}${ch}%</em>`:""}</span></div>
-      <div class="card stat"><b>${streakWeeks()}</b><span>week streak</span></div>
+      <div class="card stat" style="position:relative"><b>${doneDays}/${goal}</b><span>${A("أيام هذا الأسبوع")}</span><div style="position:absolute;right:10px;top:10px">${ring(doneDays/goal)}</div></div>
+      <div class="card stat"><b>${kshort(vol)}</b><span>${A("kg هذا الأسبوع")}${ch!=null?` <em class="${ch>=0?"up":"down"}">${ch>=0?"+":""}${ch}%</em>`:""}</span></div>
+      <div class="card stat"><b>${streakWeeks()}</b><span>${A("أسابيع متتالية")}</span></div>
     </div>
-    ${Object.keys(S.workouts).length&&Date.now()-(S.settings.bkAt||0)>7*MS_DAY?`<div class="card bkcard"><span>💾</span><span class="sp" dir="rtl"><b>نسخة احتياطية أسبوعية</b><br><span class="small mute">احفظ ملف لسجلاتك على جوالك عشان ما تضيع.</span></span><button class="btn sm p" data-act="bk-now">Save</button></div>`:""}
+    ${Object.keys(S.workouts).length&&Date.now()-(S.settings.bkAt||0)>7*MS_DAY?`<div class="card bkcard"><span>💾</span><span class="sp" dir="rtl"><b>نسخة احتياطية أسبوعية</b><br><span class="small mute">احفظ ملفًا لسجلاتك على هاتفك حتى لا تضيع.</span></span><button class="btn sm p" data-act="bk-now">${A("حفظ")}</button></div>`:""}
     ${coachTips()}
-    <button class="card aicard" data-act="ai-scan"><span class="aiic">🤖</span><span dir="rtl" lang="ar"><b>تعرّف على جهاز</b><br><span class="small mute">صوّر أي جهاز ويشرح لك العضلات وطريقة الأداء</span></span></button>
-    <div class="sec"><h2>Muscle recovery</h2><span class="small mute">last 6 days</span></div>
+    <button class="card aicard" data-act="ai-scan"><span class="aiic">🤖</span><span dir="rtl" lang="ar"><b>تعرّف على جهاز</b><br><span class="small mute">صوّر أي جهاز ليشرح لك العضلات المستهدفة وطريقة الأداء</span></span></button>
+    <div class="sec"><h2>${A("جاهزية العضلات")}</h2><span class="small mute">${A("آخر 6 أيام")}</span></div>
     <div class="card rec"><div>${figs(m=>{const l=rec.lvl(m);return l?" h"+l:""})}</div>
-      <ul><li><i style="background:var(--acc)"></i><div><b>Recovering</b><span>${tired.length?esc(tired.join(", ")):"Nothing trained in the last 2 days"}</span></div></li>
-      <li><i style="background:var(--sec)"></i><div><b>Almost ready</b><span>${mid.length?esc(mid.join(", ")):"—"}</span></div></li>
-      <li><i style="background:var(--mus)"></i><div><b>Ready to train</b><span>${fresh.length?esc(fresh.join(", ")):"—"}</span></div></li></ul></div>
+      <ul><li><i style="background:var(--acc)"></i><div><b>${A("في طور التعافي")}</b><span>${tired.length?esc(tired.join(", ")):A("لم تُدرَّب أي عضلة في آخر يومين")}</span></div></li>
+      <li><i style="background:var(--sec)"></i><div><b>${A("شبه جاهزة")}</b><span>${mid.length?esc(mid.join(", ")):"—"}</span></div></li>
+      <li><i style="background:var(--mus)"></i><div><b>${A("جاهزة للتدريب")}</b><span>${fresh.length?esc(fresh.join(", ")):"—"}</span></div></li></ul></div>
     ${weekMapCard(ws)}
-    ${prs.length?`<div class="sec"><h2>New records</h2><a href="#progress">All progress</a></div><div class="card prs list" style="padding:6px 16px">${prs.map(p=>`<button class="li" data-act="toprog" data-n="${esc(p.name)}"><span class="medal">${IC.trophy}</span><span><span class="t">${esc(dnm(p.name))}</span><br><span class="s">${esc(setStr(p.set))} · est. 1RM ${fw(Math.round(p.be*10)/10)} kg (+${fw(Math.round((p.be-p.prev)*10)/10)})</span></span><span class="tg">${esc(ago(p.date))}</span></button>`).join("")}</div>`:""}
-    ${all.length?`<div class="sec"><h2>Last workout</h2><a href="#history">History</a></div>${hCard(all[0][0],all[0][1])}`:""}
+    ${prs.length?`<div class="sec"><h2>${A("أرقام قياسية جديدة")}</h2><a href="#progress">${A("كل التقدم")}</a></div><div class="card prs list" style="padding:6px 16px">${prs.map(p=>`<button class="li" data-act="toprog" data-n="${esc(p.name)}"><span class="medal">${IC.trophy}</span><span><span class="t">${esc(dnm(p.name))}</span><br><span class="s">${esc(setStr(p.set))} · est. 1RM ${fw(Math.round(p.be*10)/10)} kg (+${fw(Math.round((p.be-p.prev)*10)/10)})</span></span><span class="tg">${A(agoA(p.date))}</span></button>`).join("")}</div>`:""}
+    ${all.length?`<div class="sec"><h2>${A("آخر تمرين")}</h2><a href="#history">${A("السجل")}</a></div>${hCard(all[0][0],all[0][1])}`:""}
   </div>`;
 }
 
@@ -1059,8 +1072,8 @@ function saveWorkout(){
 let calM=null;
 function hCard(id,w){
   const ms=w.end?new Date(w.end)-new Date(w.start):0,d=new Date(w.start);
-  return`<button class="card hc" data-act="wopen" data-sw="workout" data-swl="${esc(w.title||"Workout")}" data-id="${esc(id)}"><div class="top"><div class="dt"><b>${d.getDate()}</b><span>${d.toLocaleDateString("en-GB",{month:"short"})}</span></div>
-  <div class="sp"><h3>${esc(w.title||"Workout")}</h3><div class="small mute">${dfmt(w.start,{weekday:"long"})} · ${tfmt(w.start)}${ms>0?" · "+dur(ms):""} · ${kg(wVol(w))}</div></div></div>
+  return`<button class="card hc" data-act="wopen" data-sw="workout" data-swl="${esc(w.title||"Workout")}" data-id="${esc(id)}"><div class="top"><div class="dt"><b>${d.getDate()}</b><span>${A(d.toLocaleDateString("ar-u-nu-latn",{month:"long"}))}</span></div>
+  <div class="sp"><h3>${esc(w.title||"Workout")}</h3><div class="small mute">${A(`${dfA(w.start,{weekday:"long"})} · ${tfmt(w.start)}${ms>0?" · "+durA(ms):""} · <bdi dir="ltr" style="white-space:nowrap">${kg(wVol(w))}</bdi>`)}</div></div></div>
   <div class="hl">${(w.exercises||[]).map(e=>{const b=sstat(e.sets).best;return`<span>${esc(dnm(e.name))}</span><span></span>`}).join("")}</div></button>`;
 }
 function vHistory(){
@@ -2424,7 +2437,7 @@ function plates(t0,b0){
   el.addEventListener("input",calc);el.addEventListener("change",e=>{if(e.target.id==="pbw"){S.settings.bar=+e.target.value;put("meta/settings",clone(S.settings))}calc()});calc();
 }
 let OFF={done:0,tot:0,ok:false};
-const offTxt=()=>!("serviceWorker" in navigator)||location.protocol==="file:"?"Offline copy is not available in this browser.":OFF.ok?"Everything is saved on this phone. The app works without internet.":OFF.tot?`Saving for offline use: ${OFF.done} / ${OFF.tot} files…`:"Preparing offline copy…";
+const offTxt=()=>!("serviceWorker" in navigator)||location.protocol==="file:"?"النسخة المحفوظة دون إنترنت غير متاحة في هذا المتصفح.":OFF.ok?"كل الملفات محفوظة على هذا الهاتف، ويعمل التطبيق دون إنترنت.":OFF.tot?`جارٍ الحفظ للعمل دون إنترنت: ${OFF.done} / ${OFF.tot} ملف…`:"جارٍ تجهيز النسخة المحفوظة…";
 async function offlineSync(){
   try{
     const r=await fetch("files.json",{cache:"no-store"});const F=await r.json();const c=await caches.open("bh-files");
@@ -2436,37 +2449,37 @@ async function offlineSync(){
     }
     await c.put("__meta",new Response(JSON.stringify(nm)));OFF.ok=Object.keys(nm).filter(x=>!x.startsWith("__")).length===ent.length;
     const el=document.getElementById("offst");if(el)el.textContent=offTxt();
-    if(old.__v&&old.__v!==F.__v)toast("App updated");
-  }catch(e){const el=document.getElementById("offst");if(el)el.textContent=navigator.onLine?"Offline copy will finish next time.":"Offline copy will continue when you are online."}
+    if(old.__v&&old.__v!==F.__v)toast("تم تحديث التطبيق");
+  }catch(e){const el=document.getElementById("offst");if(el)el.textContent=navigator.onLine?"سيكتمل الحفظ في المرة القادمة.":"سيستمر الحفظ عند اتصالك بالإنترنت."}
 }
 if(!window.claude&&"serviceWorker" in navigator&&location.protocol!=="file:"){navigator.serviceWorker.register("sw.js").then(()=>{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});offlineSync()}).catch(()=>{})}
 function settings(){
   const st=S.settings;
-  const el=sheet(head("Settings")+`
-  <label class="lbl" for="sr">Default rest between sets</label><select id="sr">${[30,45,60,75,90,120,150,180,240,300].map(s=>`<option value="${s}" ${st.rest===s?"selected":""}>${clk(s)}</option>`).join("")}</select>
-  <label class="lbl" for="sg">Weekly goal (training days)</label><select id="sg">${[2,3,4,5,6,7].map(s=>`<option ${st.goal===s?"selected":""}>${s}</option>`).join("")}</select>
-  <label class="li"><input type="checkbox" id="sv" ${st.vib!==false?"checked":""}><span class="t">Vibrate when rest is over</span></label>
-  <p class="small mute">${mode==="cloud"?"Your log is saved to your Claude account and follows you on any device where you open this page.":"Saved in this browser only right now."}</p>
-  <h3 style="margin-top:22px">Look</h3>
-  <label class="lbl" for="sth">Theme</label><select id="sth"><option value="">Auto (phone setting)</option><option value="dark" ${st.theme==="dark"?"selected":""}>Dark</option><option value="light" ${st.theme==="light"?"selected":""}>Light</option></select>
-  <span class="lbl">Main colour</span><div class="swatches">${Object.entries(ACCS).map(([k,v])=>`<button data-acc="${k}" style="background:${v[0]}" aria-pressed="${(st.acc||"orange")===k}" aria-label="${k}"></button>`).join("")}</div>
-  ${window.claude?"":`<h3 style="margin-top:22px">Offline</h3><p class="small mute" id="offst">${offTxt()}</p>`}<h3 style="margin-top:22px">Photo credits</h3><p class="small mute">Machine photos come from the Hammer Strength 2024 product catalog you provided. Each exercise page says which machine its photo shows. <button class="btn sm" id="credits">Show all credits</button></p>
-  <h3 style="margin-top:22px">Backup</h3>
-  <p class="small mute">Copy everything as text to keep a backup, or paste a backup to restore it.</p>
+  const el=sheet(head("الإعدادات")+`
+  <label class="lbl" for="sr">${A("مدة الراحة الافتراضية بين الـ sets")}</label><select id="sr">${[30,45,60,75,90,120,150,180,240,300].map(s=>`<option value="${s}" ${st.rest===s?"selected":""}>${clk(s)}</option>`).join("")}</select>
+  <label class="lbl" for="sg">${A("الهدف الأسبوعي (أيام التدريب)")}</label><select id="sg">${[2,3,4,5,6,7].map(s=>`<option ${st.goal===s?"selected":""}>${s}</option>`).join("")}</select>
+  <label class="li"><input type="checkbox" id="sv" ${st.vib!==false?"checked":""}><span class="t">${A("الاهتزاز عند انتهاء الراحة")}</span></label>
+  <p class="small mute" dir="rtl">${mode==="cloud"?"سجلك محفوظ في حسابك على Claude، ويظهر على أي جهاز تفتح منه هذه الصفحة.":"سجلك محفوظ حاليًا في هذا المتصفح فقط."}</p>
+  <h3 style="margin-top:22px">${A("المظهر")}</h3>
+  <label class="lbl" for="sth">${A("السمة")}</label><select id="sth"><option value="">تلقائي (حسب إعداد الهاتف)</option><option value="dark" ${st.theme==="dark"?"selected":""}>داكن</option><option value="light" ${st.theme==="light"?"selected":""}>فاتح</option></select>
+  <span class="lbl">${A("اللون الرئيسي")}</span><div class="swatches">${Object.entries(ACCS).map(([k,v])=>`<button data-acc="${k}" style="background:${v[0]}" aria-pressed="${(st.acc||"orange")===k}" aria-label="${k}"></button>`).join("")}</div>
+  ${window.claude?"":`<h3 style="margin-top:22px">${A("العمل دون إنترنت")}</h3><p class="small mute" dir="rtl" id="offst">${offTxt()}</p>`}<h3 style="margin-top:22px">${A("مصادر الصور")}</h3><p class="small mute" dir="rtl">صور الأجهزة مأخوذة من الكتالوجات والصفحات الرسمية للشركات المصنّعة، وتوضّح صفحة كل تمرين الجهاز الذي تُظهره صورته.</p><button class="btn sm" id="credits">${A("عرض كل المصادر")}</button>
+  <h3 style="margin-top:22px">${A("النسخة الاحتياطية")}</h3>
+  <p class="small mute" dir="rtl">انسخ كل بياناتك كنص للاحتفاظ بنسخة احتياطية، أو الصق نسخة سابقة لاستعادتها.</p>
   <textarea id="bk" aria-label="Backup text"></textarea>
-  <div class="row" style="margin-top:8px"><button class="btn" id="bcopy">Copy backup</button><button class="btn" id="bimp">Restore from pasted text</button></div>
-  <div class="row" style="margin-top:8px"><button class="btn" id="bfile">Save backup file</button><button class="btn" id="bopen">Open backup file</button></div><input type="file" id="bfin" accept=".json,application/json,text/plain" hidden>
-  <p class="small mute ar" dir="rtl">عشان تنقل سجلاتك لنسخة ثانية من التطبيق: احفظ ملف النسخة الاحتياطية هنا، وافتحه من نفس المكان في النسخة الثانية.</p><div class="about">${LOGO(60)}<div><b>تمريني</b><span class="tm">TAMREENI</span><span class="small mute">دليلك للتمرين وسجل أرقامك · v2026.12</span></div></div>`);
+  <div class="row" style="margin-top:8px"><button class="btn" id="bcopy">${A("نسخ البيانات")}</button><button class="btn" id="bimp">${A("استعادة من النص الملصق")}</button></div>
+  <div class="row" style="margin-top:8px"><button class="btn" id="bfile">${A("حفظ ملف نسخة احتياطية")}</button><button class="btn" id="bopen">${A("فتح ملف نسخة احتياطية")}</button></div><input type="file" id="bfin" accept=".json,application/json,text/plain" hidden>
+  <p class="small mute ar" dir="rtl">لنقل سجلاتك إلى نسخة أخرى من التطبيق: احفظ ملف النسخة الاحتياطية هنا، ثم افتحه من المكان نفسه في النسخة الأخرى.</p><div class="about">${LOGO(60)}<div><b>تمريني</b><span class="tm">TAMREENI</span><span class="small mute">دليلك للتمرين وسجل أرقامك · v2026.12</span></div></div>`);
   const saveS=()=>{st.rest=+el.querySelector("#sr").value;st.goal=+el.querySelector("#sg").value;st.sound=false;st.vib=el.querySelector("#sv").checked;put("meta/settings",clone(st))};
   el.addEventListener("change",e=>{if(["sr","sg","sv"].includes(e.target.id)){saveS();if(view==="home")render()}if(e.target.id==="sth"){st.theme=e.target.value;put("meta/settings",clone(st));applyTheme()}});
   el.addEventListener("click",e=>{const b=e.target.closest("[data-acc]");if(!b)return;st.acc=b.dataset.acc;put("meta/settings",clone(st));applyTheme();el.querySelectorAll("[data-acc]").forEach(x=>x.setAttribute("aria-pressed",x===b))});
-  el.querySelector("#credits").onclick=()=>sheet(head("Photo credits")+`<div class="list">${Object.entries(PHOTOS).filter(([k,c])=>!c.nf).map(([k,c])=>`<div class="li"><span class="mini">${c.sp!=null?spr(c.sp):`<img src="img/s/${esc(k)}.jpg" alt="" loading="lazy">`}</span><span class="sp small">${esc(c.t)}<br><span class="s">${credit(c)}</span></span></div>`).join("")}</div>`);
+  el.querySelector("#credits").onclick=()=>sheet(head("مصادر الصور")+`<div class="list">${Object.entries(PHOTOS).filter(([k,c])=>!c.nf).map(([k,c])=>`<div class="li"><span class="mini">${c.sp!=null?spr(c.sp):`<img src="img/s/${esc(k)}.jpg" alt="" loading="lazy">`}</span><span class="sp small">${esc(c.t)}<br><span class="s">${credit(c)}</span></span></div>`).join("")}</div>`);
   const bkText=()=>JSON.stringify({app:"liftlog",v:1,workouts:S.workouts,routines:S.routines,custom:S.custom,edits:S.edits,settings:S.settings});
-  const restore=txt=>{try{const d=JSON.parse(txt);let n=0;for(const k of["workouts","routines","custom","edits"])for(const [id,v] of Object.entries(d[k]||{})){if(!S[k][id]){S[k][id]=v;put(k+"/"+id,v);n++}}if(d.settings){Object.assign(S.settings,d.settings);put("meta/settings",clone(S.settings))}IDX=null;EXM=null;toast(n+" items restored");closeSheet();render()}catch(e){toast("That is not a valid backup")}};
-  el.querySelector("#bfile").onclick=async()=>{const fn="Tamreeni-backup-"+new Date().toLocaleDateString("en-CA")+".json";if(window.claude&&window.claude.use){try{const dl=await window.claude.use("downloads");if(dl){await dl.save({filename:fn,data:bkText()});toast("Backup file saved");return}}catch(e){toast("File not saved, use Copy backup");return}}try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([bkText()],{type:"application/json"}));a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast("Backup file saved")}catch(e){toast("Could not save a file here, use Copy backup")}};
+  const restore=txt=>{try{const d=JSON.parse(txt);let n=0;for(const k of["workouts","routines","custom","edits"])for(const [id,v] of Object.entries(d[k]||{})){if(!S[k][id]){S[k][id]=v;put(k+"/"+id,v);n++}}if(d.settings){Object.assign(S.settings,d.settings);put("meta/settings",clone(S.settings))}IDX=null;EXM=null;toast("تمت استعادة "+n+" عنصر");closeSheet();render()}catch(e){toast("هذه ليست نسخة احتياطية صالحة")}};
+  el.querySelector("#bfile").onclick=async()=>{const fn="Tamreeni-backup-"+new Date().toLocaleDateString("en-CA")+".json";if(window.claude&&window.claude.use){try{const dl=await window.claude.use("downloads");if(dl){await dl.save({filename:fn,data:bkText()});toast("تم حفظ ملف النسخة الاحتياطية");return}}catch(e){toast("لم يُحفظ الملف، استخدم نسخ البيانات");return}}try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([bkText()],{type:"application/json"}));a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast("تم حفظ ملف النسخة الاحتياطية")}catch(e){toast("تعذّر حفظ الملف هنا، استخدم نسخ البيانات")}};
   el.querySelector("#bopen").onclick=()=>{const f=el.querySelector("#bfin");f.value="";f.click()};
   el.querySelector("#bfin").onchange=e=>{const f=e.target.files[0];if(!f)return;const fr=new FileReader();fr.onload=()=>restore(fr.result);fr.readAsText(f)};
-  el.querySelector("#bcopy").onclick=async()=>{const t=bkText();el.querySelector("#bk").value=t;try{await navigator.clipboard.writeText(t);toast("Backup copied")}catch(e){el.querySelector("#bk").select();toast("Select the text and copy it")}};
+  el.querySelector("#bcopy").onclick=async()=>{const t=bkText();el.querySelector("#bk").value=t;try{await navigator.clipboard.writeText(t);toast("تم نسخ البيانات")}catch(e){el.querySelector("#bk").select();toast("حدّد النص وانسخه")}};
   el.querySelector("#bimp").onclick=()=>restore(el.querySelector("#bk").value);
 }
 
@@ -2627,7 +2640,7 @@ addEventListener("hashchange",()=>{while(sheets.length)closeSheet(1);route()});
 addEventListener("popstate",e=>{if(PIGN){PIGN--;if(!PIGN&&PNAV){const q=PNAV;PNAV=null;location.hash=q}return}const t=e.state&&e.state.sh||0;while(sheets.length>t)closeSheet(1);if(sheets.length<t)history.back()});
 
 /* ---------- storage ---------- */
-function setMode(m){mode=m;const s=$("#sync");if(s){s.classList.toggle("on",m==="cloud");s.lastChild.textContent=m==="cloud"?"Synced":"This device"}}
+function setMode(m){mode=m;const s=$("#sync");if(s){s.classList.toggle("on",m==="cloud");s.lastChild.textContent=m==="cloud"?"متزامن":"على هذا الجهاز"}}
 function sub(name,apply){
   db.collection(name).onSnapshot(s=>{if(s.metadata.fromCache&&!s.size)return;const m={};for(const d of s.docs)m[d.id]=clone(d.data());apply(m);if(!s.metadata.fromCache)setMode("cloud");saveLocal();softRender()},e=>{console.warn(e);setMode("local")});
 }
