@@ -348,6 +348,28 @@ h2 .bdg{font-size:13px}
 .pgh h2::-webkit-scrollbar,.shh h2::-webkit-scrollbar{display:none}
 .lv{position:relative;display:block;width:100%;height:100%}
 .lv>video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#fff;pointer-events:none}
+.fbar{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.fbtn{display:flex;align-items:center;gap:10px;text-align:start;padding:8px 10px;border-radius:16px;background:var(--card);border:1.5px solid var(--line);color:var(--ink);min-width:0}
+.fbtn[aria-pressed="true"]{border-color:var(--acc)}
+.fbtn small,.fcard small{display:block;font-size:12px;color:var(--mute);font-weight:500}
+.fbtn b,.fcard b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fcard b{white-space:normal;font-size:13.5px;line-height:1.15;text-align:center}
+.fbtn small{white-space:nowrap}
+.fcard{padding:12px 4px 10px;gap:8px;flex-direction:column;justify-content:flex-start}
+.fcard small{text-align:center}
+.fsh .fgrid{grid-template-columns:repeat(3,1fr);gap:8px}
+.fcard .fic{width:64px;height:64px}
+.fbtn>span:last-child,.fcard>span:last-child{min-width:0}
+.fic{flex:none;width:46px;height:46px;border-radius:50%;background:#fff;overflow:hidden;display:grid;place-items:center;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.fic svg{width:100%;height:100%;display:block}
+.fic svg:not(.anat){width:76%;height:76%}
+.fsh{padding:0 2px 24px}
+.fsec{margin:18px 2px 8px;font-size:15px;color:var(--mute);font-weight:600}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fcard{display:flex;align-items:center;gap:12px;text-align:start;padding:10px;border-radius:18px;background:var(--card2);border:1.5px solid transparent;color:var(--ink);min-width:0}
+.fcard .fic{width:54px;height:54px}
+.fcard[aria-pressed="true"]{border-color:var(--acc)}
+.fcard:disabled{opacity:.4}
 </style>
 </head>
 <body>
@@ -1037,14 +1059,46 @@ function voiceSearch(b){if(!SRx)return;const inp=document.getElementById(b.datas
 function vLibrary(){
   return ph("Library",`<button class="btn sm" data-act="ai-scan">🤖 AI</button> <button class="btn sm" data-act="custom-new">+ Custom</button>`)+`<div class="wrap">
   <div class="sbox">${IC.search}<input id="exq" type="search" placeholder="Search ${Object.keys(exMap()).length} exercises and machines" value="${esc(EF.q)}" aria-label="Search exercises">${SRx?`<button class="iconbtn mic" data-act="voice" data-t="exq" aria-label="Voice search">🎤</button>`:""}</div>
-  <div class="filters scroll" id="mchips"><button class="chip" data-act="fm" data-m="" aria-pressed="${!EF.m}">All</button>${MUSCLES.filter(m=>m!=="Cardio").map(m=>`<button class="chip" data-act="fm" data-m="${esc(m)}" aria-pressed="${EF.m===m}">${esc(m)}</button>`).join("")}</div>
-  <div class="row" style="flex-wrap:nowrap;margin-top:6px"><select id="exb" aria-label="Brand">${brandOpts(EF.b)}</select><select id="exe" aria-label="Equipment"><option value="">All equipment</option>${EQUIP.filter(e=>e!=="Cardio Machine").map(e=>`<option ${EF.e===e?"selected":""}>${e}</option>`).join("")}</select></div><div class="row" style="margin-top:6px" ${EF.m&&REG[EF.m]?"":"hidden"}><select id="exr" aria-label="Muscle area" style="width:100%">${regOpts()}</select></div>
+  <div class="fbar" id="fbar">${fbarHtml()}</div>   <div class="row" style="flex-wrap:nowrap;margin-top:6px"><select id="exb" aria-label="Brand" style="width:100%">${brandOpts(EF.b)}</select></div><div class="row" style="margin-top:6px" ${EF.m&&REG[EF.m]?"":"hidden"}><select id="exr" aria-label="Muscle area" style="width:100%">${regOpts()}</select></div>
   <div class="card list" id="exlist" style="margin-top:12px;padding:4px 14px"></div></div>`;
 }
 const HAYC={};function hay(x){if(HAYC[x.n])return HAYC[x.n];let h=(x.n+" "+x.m+" "+x.e+" "+x.b).toLowerCase();
   if(/calf (extension|press)|calf flex|horizontal calf/.test(h))h+=" calf raise";if(/pulldown/.test(h))h+=" pull down pull-down";if(/tibia|dorsi/.test(h))h+=" tibialis tibia shin dorsiflexion";if(/pec deck|pectoral fly|butterfly/.test(h))h+=" fly";
   if(x.e==="Machine"&&!/plate|lever|loaded|leverage/.test(h))h+=" pin-loaded pin loaded selectorized stack";if(/lever|plate/.test(h)&&x.e==="Machine")h+=" plate-loaded plate loaded";
   return HAYC[x.n]=h}
+const MSIDE={"Back (Lats)":"b","Upper Back":"b","Traps":"b","Lower Back":"b","Triceps":"b","Hamstrings":"b","Glutes":"b","Calves":"b"};
+const MLOW=new Set(["Quads","Hamstrings","Glutes","Adductors","Abductors","Calves"]);
+function mIcon(m){anatDefs();if(!ANAT.r)return"";const cls={};
+  if(m==="Full Body"){for(const g of ["Chest","Shoulders","Biceps","Abs","Quads","Obliques","Forearms"])for(const r of ANAT.g[g]||[])cls[r]="p"}
+  else if(m)for(const r of (ANAT.g||{})[m]||[])cls[r]="p";
+  const cx=MSIDE[m]?1086:362,full=!m||m==="Full Body",y=m==="Calves"?860:MLOW.has(m)?600:m==="Neck"||m==="Traps"?110:150,s=full?1340:560;
+  return`<svg class="anat" viewBox="${full?"30 10 1388 1388":`${cx-s/2} ${y} ${s} ${s}`}" aria-hidden="true">${full?'<use href="#ao-f" class="ao"/><use href="#ao-b" class="ao"/>':`<use href="#ao-${MSIDE[m]?"b":"f"}" class="ao"/>`}<use href="#abase" class="ab"/>${Object.keys(ANAT.r).map(r=>`<use href="#ar-${r}" class="ar${cls[r]?" "+cls[r]:""}"/>`).join("")}</svg>`}
+const EQI={
+Barbell:'<path d="M3 24h42" stroke-width="2.6"/><rect x="9" y="13" width="4" height="22" rx="1.2" fill="#222"/><rect x="13.5" y="16" width="3" height="16" rx="1" fill="#222"/><rect x="35" y="13" width="4" height="22" rx="1.2" fill="#222"/><rect x="31.5" y="16" width="3" height="16" rx="1" fill="#222"/>',
+Dumbbell:'<path d="M17 24h14" stroke-width="3.2"/><rect x="7" y="15" width="10" height="18" rx="3" fill="#222"/><rect x="31" y="15" width="10" height="18" rx="3" fill="#222"/>',
+"EZ Bar":'<path d="M3 24h9l4-4 4 8 4-8 4 8 4-4h13" stroke-width="2.4" fill="none"/><rect x="6" y="14" width="4" height="20" rx="1.2" fill="#222"/><rect x="38" y="14" width="4" height="20" rx="1.2" fill="#222"/>',
+"Trap Bar":'<path d="M15 16h18l6 8-6 8H15l-6-8z" stroke-width="2.4" fill="none"/><path d="M19 20v8M29 20v8" stroke-width="3"/><path d="M3 24h6M39 24h6" stroke-width="2.4"/><rect x="3" y="16" width="3" height="16" rx="1" fill="#222"/><rect x="42" y="16" width="3" height="16" rx="1" fill="#222"/>',
+Kettlebell:'<path d="M17 20c0-9 14-9 14 0" stroke-width="3.4" fill="none"/><circle cx="24" cy="29" r="11" fill="#222"/>',
+Plate:'<circle cx="24" cy="24" r="17" fill="#222"/><circle cx="24" cy="24" r="10" fill="none" stroke="#666" stroke-width="1.5"/><circle cx="24" cy="24" r="3.4" fill="#fff" stroke="none"/>',
+Cable:'<circle cx="24" cy="8" r="4.5" fill="none" stroke-width="2.4"/><path d="M24 12.5v18" stroke-width="1.6"/><path d="M17 31h14l-4 9h-6z" fill="none" stroke-width="2.4" stroke-linejoin="round"/>',
+Machine:'<path d="M11 42V6h26v36" stroke-width="2.4" fill="none"/><path d="M8 42h32" stroke-width="2.6"/>'+[0,1,2,3,4,5].map(i=>`<rect x="17" y="${17+i*4}" width="14" height="3" rx=".8" fill="#222" stroke="none"/>`).join("")+'<path d="M24 6v11" stroke-width="1.6"/><circle cx="33" cy="25" r="1.6" fill="#e24a1d" stroke="none"/>',
+"Smith Machine":'<path d="M10 42V5M38 42V5M6 42h36M7 5h34" stroke-width="2.4"/><path d="M4 21h40" stroke-width="2.4"/><rect x="5" y="14" width="3.6" height="14" rx="1" fill="#222"/><rect x="39.4" y="14" width="3.6" height="14" rx="1" fill="#222"/>',
+Band:'<path d="M12 10c-7 6-6 22 4 28 8 5 22 2 22-10S30 4 20 6" fill="none" stroke="#2f6fe0" stroke-width="5" stroke-linecap="round"/>',
+Other:'<circle cx="14" cy="24" r="3" fill="#222"/><circle cx="24" cy="24" r="3" fill="#222"/><circle cx="34" cy="24" r="3" fill="#222"/>'};
+function eIcon(e){if(!e)return`<svg viewBox="0 0 48 48" stroke="#222" stroke-linecap="round" fill="none"><rect x="8" y="10" width="13" height="13" rx="3" stroke-width="2.4"/><rect x="27" y="10" width="13" height="13" rx="3" stroke-width="2.4"/><rect x="8" y="27" width="13" height="13" rx="3" stroke-width="2.4"/><rect x="27" y="27" width="13" height="13" rx="3" stroke-width="2.4"/></svg>`;
+  if(e==="Bodyweight"||e==="None")return mIcon("");
+  return`<svg viewBox="0 0 48 48" stroke="#222" stroke-linecap="round">${EQI[e]||EQI.Other}</svg>`}
+function fbarHtml(){return`<button class="fbtn" data-act="fmsheet" aria-pressed="${!!EF.m}"><span class="fic">${mIcon(EF.m)}</span><span><small>Muscle group</small><b>${esc(EF.m||"All muscles")}</b></span></button><button class="fbtn" data-act="fesheet" aria-pressed="${!!EF.e}"><span class="fic">${eIcon(EF.e)}</span><span><small>Equipment</small><b>${esc(EF.e||"All equipment")}</b></span></button>`}
+function filterSheet(kind){
+  const cnt=f=>filterEx({...EF,...f}).length;
+  const card=(v,lab,ic,cur)=>{const n=kind==="m"?cnt({m:v,r:v===EF.m?EF.r:""}):cnt({e:v});return`<button class="fcard" data-act="${kind==="m"?"fm":"fe"}" data-${kind}="${esc(v)}" aria-pressed="${cur}" ${n||!v?"":"disabled"}><span class="fic">${ic}</span><span><b>${esc(lab)}</b><small>${n}</small></span></button>`};
+  let body;
+  if(kind==="m"){const U=["Abs","Back (Lats)","Biceps","Chest","Forearms","Lower Back","Neck","Obliques","Shoulders","Traps","Triceps","Upper Back"],L=["Abductors","Adductors","Calves","Glutes","Hamstrings","Quads"];
+    const g=a=>`<div class="fgrid">${a.map(m=>card(m,m,mIcon(m),EF.m===m)).join("")}</div>`;
+    body=`<div class="fgrid">${card("","All muscles",mIcon(""),!EF.m)}</div><h3 class="fsec">Upper Body</h3>${g(U)}<h3 class="fsec">Lower Body</h3>${g(L)}<h3 class="fsec">Other</h3>${g(["Full Body"])}`}
+  else body=`<div class="fgrid">${card("","All equipment",eIcon(""),!EF.e)}${EQUIP.filter(e=>e!=="Cardio Machine").map(e=>card(e,e,eIcon(e),EF.e===e)).join("")}</div>`;
+  sheet(head(kind==="m"?"Muscle Group":"Equipment")+`<div class="fsh">${body}</div>`,{full:true});
+}
 function filterEx(f){
   const FV=favSet(),GY=myGymSet();
   const H=idx(),q=f.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -2318,7 +2372,10 @@ document.addEventListener("click",e=>{
   case"caln":calM.setMonth(calM.getMonth()+1);render();break;
   case"pm":PM=b.dataset.k;$("#pbody").innerHTML=exProgress(PX);drawCharts();break;
   case"toprog":PX=b.dataset.n;while(sheets.length)closeSheet();if(view==="progress")render();else nav("#progress");break;
-  case"fm":EF.m=b.dataset.m;EF.limit=60;if(EF.r&&EF.r.split("|")[0]!==EF.m)EF.r="";fillReg();document.querySelectorAll("#mchips .chip").forEach(c=>c.setAttribute("aria-pressed",c===b));fillExList();break;
+  case"fm":EF.m=b.dataset.m;EF.limit=60;if(EF.r&&EF.r.split("|")[0]!==EF.m)EF.r="";if(b.closest(".sh"))closeSheet();fillReg();if($("#fbar"))$("#fbar").innerHTML=fbarHtml();fillExList();break;
+   case"fe":EF.e=b.dataset.e;EF.limit=60;if(b.closest(".sh"))closeSheet();if($("#fbar"))$("#fbar").innerHTML=fbarHtml();fillExList();break;
+   case"fmsheet":filterSheet("m");break;
+   case"fesheet":filterSheet("e");break;
   case"more":EF.limit+=100;fillExList();break;
   case"custom-new":customForm(EF.q);break;
   case"ai-scan":aiScan();break;
