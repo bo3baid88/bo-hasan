@@ -397,6 +397,20 @@ h2 .bdg{font-size:13px}
 .rest .sp{flex:1;min-width:60px}.rest .box{gap:8px}.rest svg.rg{width:54px;height:54px}.rest .btn{padding:0 9px}
 #rest.pz .t{color:var(--acc);animation:pzb 1.4s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){#rest.pz .t{animation:none}}
+[data-sw]{touch-action:pan-y}
+.swred{position:fixed;z-index:9998;background:#c2373d;color:#fff;display:flex;align-items:center;justify-content:flex-end;padding-right:22px;overflow:hidden;pointer-events:none;border-radius:0}
+.swred.go{background:#e5484d}
+.swred svg{width:24px;height:24px;flex:none}
+.swc{position:fixed;inset:0;z-index:9999;background:rgb(0 0 0/.45);display:grid;place-items:center;padding:24px}
+.swc .box{background:#2a2b30;color:#f3f3ef;border-radius:26px;padding:26px 22px 14px;width:min(380px,100%);text-align:center;box-shadow:0 20px 50px rgb(0 0 0/.5)}
+.swc p{margin:0 0 20px;font-size:16px;line-height:1.4}
+.swc button{display:block;width:100%;border:0;border-radius:99px;min-height:52px;font:600 16px Inter,sans-serif}
+.swc .del{background:#f24646;color:#fff}
+.swc .can{background:none;color:#f3f3ef;margin-top:6px}
+.adrag{flex:none;width:22px;margin-right:-6px;display:grid;place-items:center;font-size:22px;line-height:1;color:var(--mute,#8a8a85);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;padding:14px 0}
+.lgdrag article.ex>:not(.exh),.lgdrag .sslab,.lgdrag .exh .nm span{display:none}
+.lgdrag article.ex{transition:transform .15s}
+.lgdrag article.ex.adragging{transition:none;z-index:5;position:relative;box-shadow:0 14px 34px rgb(0 0 0/.55);outline:2px solid var(--acc)}
 </style>
 </head>
 <body>
@@ -776,7 +790,7 @@ function vTrain(){
   <div class="rlist">
     <button class="rrow" data-act="r-new"><span class="rtile add">${IC.plus.replace("<svg",'<svg width="30" height="30"')}</span><span class="rb"><b>Add workout routine</b></span></button>
     ${rl.map(([id,r])=>{const last=lastOfRoutine(id,r),n=(r.exercises||[]).length;
-    return`<div class="rrow" data-act="r-view" data-id="${esc(id)}" role="button" tabindex="0" aria-label="View ${esc(r.title)}"><span class="rtile" style="background:${esc(r.color||"#ff5a1f")}">${esc(rtLabel(r.title))}</span>
+    return`<div class="rrow" data-act="r-view" data-sw="routine" data-swl="${esc(r.title||"Routine")}" data-id="${esc(id)}" role="button" tabindex="0" aria-label="View ${esc(r.title)}"><span class="rtile" style="background:${esc(r.color||"#ff5a1f")}">${esc(rtLabel(r.title))}</span>
       <span class="rb"><b>${esc(r.title||"Routine")}</b><span>${n} Exercise${n===1?"":"s"}${nx&&nx[0]===id?' · <i class="upn">Up next</i>':""}</span>${last?`<span>${IC.clock.replace("<svg",'<svg width="15" height="15"')}${esc(ago(last.start))}</span>`:""}</span>
       <button class="rplay" data-act="r-start" data-id="${esc(id)}" aria-label="Start ${esc(r.title)}"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg></button>
       <button class="iconbtn" data-act="r-menu" data-id="${esc(id)}" aria-label="Routine options">${IC.dots}</button></div>`}).join("")}
@@ -790,6 +804,49 @@ function vTrain(){
 function fitTitle(){const t=document.getElementById("atitle");if(t){t.style.height="auto";t.style.height=t.scrollHeight+"px"}}
 new MutationObserver(()=>{const t=document.getElementById("atitle");if(t&&!t.dataset.fit){t.dataset.fit=1;requestAnimationFrame(fitTitle);setTimeout(fitTitle,400)}}).observe(document.body,{childList:true,subtree:true});
 addEventListener("resize",fitTitle);
+
+/* ---------- swipe left to delete ---------- */
+function swConfirm(label,yes,no){const o=document.createElement("div");o.className="swc";o.innerHTML=`<div class="box" role="alertdialog" aria-modal="true"><p>Are you sure you want to delete “${esc(label)}”?</p><button class="del">Delete</button><button class="can">Cancel</button></div>`;document.body.append(o);
+  const end=f=>{o.remove();f&&f()};o.querySelector(".del").onclick=()=>end(yes);o.querySelector(".can").onclick=()=>end(no);o.onclick=e=>{if(e.target===o)end(no)};setTimeout(()=>o.querySelector(".can").focus(),30)}
+function swDo(el){const k=el.dataset.sw,id=el.dataset.id;
+  if(k==="routine"){delete S.routines[id];put("routines/"+id,null);toast("Routine deleted");render();return}
+  if(k==="workout"){delete S.workouts[id];IDX=null;put("workouts/"+id,null);toast("Workout deleted");render();return}
+  if(k==="aset"&&S.active){const i=+el.closest("[data-i]").dataset.i,j=+el.dataset.j,ex=S.active.exercises[i];if(!ex)return;ex.sets.splice(j,1);if(!ex.sets.length){S.active.exercises.splice(i,1);ssTidy(S.active.exercises)}saveActive();render();toast("Set deleted");return}
+  if(k==="aex"&&S.active){S.active.exercises.splice(+el.dataset.i,1);ssTidy(S.active.exercises);saveActive();render();toast("Exercise removed");return}
+  if(k==="click"){const b=el.querySelector(el.dataset.swc);if(b)b.click()}}
+(()=>{let st=null,red=null,eat=false;
+  const reset=(el,anim)=>{if(red){red.remove();red=null}if(el){el.style.transition=anim?"transform .2s":"";el.style.transform="";setTimeout(()=>{el.style.transition=""},220)}};
+  document.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse"&&e.button!==0)return;const el=e.target.closest("[data-sw]");if(!el||e.target.closest(".drag,.adrag,select,.swc"))return;st={el,x:e.clientX,y:e.clientY,on:false,dx:0}},true);
+  document.addEventListener("pointermove",e=>{if(!st)return;const dx=e.clientX-st.x,dy=e.clientY-st.y;
+    if(!st.on){if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)){st=null;return}if(dx<-14&&Math.abs(dx)>Math.abs(dy)*1.4){st.on=true;st.r=st.el.getBoundingClientRect();red=document.createElement("div");red.className="swred";red.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>';document.body.append(red);const a=document.activeElement;if(a&&a.blur&&st.el.contains(a))a.blur()}else return}
+    st.dx=Math.min(0,dx);const w=-st.dx;st.el.style.transform=`translateX(${st.dx}px)`;
+    Object.assign(red.style,{top:st.r.top+"px",height:st.r.height+"px",left:(st.r.right-w)+"px",width:w+"px"});red.classList.toggle("go",w>st.r.width*.35);e.preventDefault()},{passive:false,capture:true});
+  const up=()=>{if(!st)return;const s=st;st=null;if(!s.on)return;eat=true;setTimeout(()=>eat=false,350);
+    if(-s.dx>s.r.width*.35){s.el.style.transition="transform .18s";s.el.style.transform=`translateX(-${s.r.width}px)`;if(red){red.style.transition="left .18s,width .18s";red.style.left=s.r.left+"px";red.style.width=s.r.width+"px"}
+      swConfirm(s.el.dataset.swl||"this",()=>{reset(null);swDo(s.el)},()=>reset(s.el,true))}
+    else reset(s.el,true)};
+  document.addEventListener("pointerup",up,true);document.addEventListener("pointercancel",()=>{if(st&&st.on)reset(st.el,true);st=null},true);
+  document.addEventListener("click",e=>{if(eat){e.stopPropagation();e.preventDefault();eat=false}},true);
+})();
+
+/* ---------- drag to reorder exercises in the workout ---------- */
+(()=>{const scroller=el=>{for(let p=el.parentElement;p;p=p.parentElement){const o=getComputedStyle(p).overflowY;if((o==="auto"||o==="scroll")&&p.scrollHeight>p.clientHeight)return p}return document.scrollingElement};
+  document.addEventListener("pointerdown",e=>{const hd=e.target.closest(".adrag");if(!hd||!S.active)return;e.preventDefault();e.stopPropagation();
+    const card=hd.closest("article.ex"),lg=document.getElementById("logger");if(!card||!lg)return;const from=+card.dataset.i;
+    lg.classList.add("lgdrag");const cards=[...lg.querySelectorAll("article.ex[data-i]")];card.classList.add("adragging");
+    const sc=scroller(card),st0=()=>sc.scrollTop;const base=cards.map(c=>{const r=c.getBoundingClientRect();return{t:r.top+st0(),h:r.height}});
+    const gap=cards.length>1?base[1].t-(base[0].t+base[0].h):10,H=base[from].h+gap;
+    card.scrollIntoView({block:"nearest"});let y=e.clientY,to=from,raf=0;try{hd.setPointerCapture(e.pointerId)}catch(_){}
+    if(navigator.vibrate)try{navigator.vibrate(15)}catch(_){}
+    const paint=()=>{const py=y+st0(),c0=base[from].t+base[from].h/2;card.style.transform=`translateY(${py-c0}px)`;
+      to=0;for(let k=0;k<cards.length;k++){if(k===from)continue;if(py>base[k].t+base[k].h/2)to++}
+      cards.forEach((c,k)=>{if(k===from)return;let d=0;if(from<to&&k>from&&k<=to)d=-H;if(from>to&&k<from&&k>=to)d=H;c.style.transform=d?`translateY(${d}px)`:""})};
+    const loop=()=>{const r=sc===document.scrollingElement?{top:0,bottom:innerHeight}:sc.getBoundingClientRect();const v=y<r.top+80?-12:y>r.bottom-120?12:0;if(v){sc.scrollTop+=v;paint()}raf=requestAnimationFrame(loop)};raf=requestAnimationFrame(loop);
+    const mv=ev=>{y=ev.clientY;paint();ev.preventDefault()};
+    const up=()=>{cancelAnimationFrame(raf);hd.removeEventListener("pointermove",mv);hd.removeEventListener("pointerup",up);hd.removeEventListener("pointercancel",up);
+      cards.forEach(c=>c.style.transform="");card.classList.remove("adragging");lg.classList.remove("lgdrag");
+      if(to!==from){const A=S.active.exercises,[m]=A.splice(from,1);A.splice(to,0,m);ssTidy(A);saveActive()}render()};
+    hd.addEventListener("pointermove",mv,{passive:false});hd.addEventListener("pointerup",up);hd.addEventListener("pointercancel",up);paint()},true)})();
 function vLogger(){
   const a=S.active;
   return`<div class="lhead"><div class="wrap"><button class="iconbtn" data-act="go-home" aria-label="Minimise workout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button><textarea id="atitle" rows="1" enterkeyhint="done" aria-label="Workout name">${esc(a.title)}</textarea><button class="iconbtn" data-act="focus" aria-label="Focus mode" title="Focus mode" style="${S.settings.focus?"color:var(--acc)":""}">${S.settings.focus?"◉":"◎"}</button><span class="clock${a.pat?" paused":""}" id="elapsed">${clk(aEl(a)/1000)}</span><button class="btn p sm" data-act="finish">Finish</button></div><div class="prog"><i id="aprog" style="width:${aProg()*100}%"></i></div></div>
@@ -807,12 +864,12 @@ function msetEdit(n,after){const el=sheet(head("Machine settings")+`<p class="sm
 function exCard(ex,i){
   const prev=prevSets(ex.name),cardio=isCardio(ex.name),rest=ex.rest??S.settings.rest,info=exInfo(ex.name),h=overloadHint(ex);
   const A=S.active.exercises,dn=ex.sets.filter(s=>s.done).length;
-  if(!ex.o)return`${ssHead(ex,i,A)}<article class="card ex exc${ex.ss?" ss":""}${dn&&dn===ex.sets.length?" alld":""}" data-i="${i}"${ex.ss?` style="--ssc:${ssCol(ex.ss)}"`:""}>
-    <div class="exh"><button class="thumb" data-act="info" data-n="${esc(ex.name)}" aria-label="Exercise details">${thumb(ex.name)}</button>
+  if(!ex.o)return`${ssHead(ex,i,A)}<article class="card ex exc${ex.ss?" ss":""}${dn&&dn===ex.sets.length?" alld":""}" data-sw="aex" data-swl="${esc(dnm(ex.name))}" data-i="${i}"${ex.ss?` style="--ssc:${ssCol(ex.ss)}"`:""}>
+    <div class="exh"><span class="adrag" aria-label="Drag to reorder" title="Drag to reorder">⠿</span><button class="thumb" data-act="info" data-n="${esc(ex.name)}" aria-label="Exercise details">${thumb(ex.name)}</button>
       <button class="nm" data-act="exo" aria-expanded="false"><b>${esc(dnm(ex.name))}${nb(ex.name)}</b><span>${dn}/${ex.sets.length} done${sideOf(ex.name)?" · ☝️ Single":""}</span></button>
       <button class="iconbtn" data-act="exmenu" aria-label="Exercise options">${IC.dots}</button></div></article>`;
-  return`${ssHead(ex,i,A)}<article class="card ex${ex.ss?" ss":""}" data-i="${i}"${ex.ss?` style="--ssc:${ssCol(ex.ss)}"`:""}>
-    <div class="exh"><button class="thumb" data-act="info" data-n="${esc(ex.name)}" aria-label="Exercise details">${thumb(ex.name)}</button>
+  return`${ssHead(ex,i,A)}<article class="card ex${ex.ss?" ss":""}" data-sw="aex" data-swl="${esc(dnm(ex.name))}" data-i="${i}"${ex.ss?` style="--ssc:${ssCol(ex.ss)}"`:""}>
+    <div class="exh"><span class="adrag" aria-label="Drag to reorder" title="Drag to reorder">⠿</span><button class="thumb" data-act="info" data-n="${esc(ex.name)}" aria-label="Exercise details">${thumb(ex.name)}</button>
       <button class="nm" data-act="exo" aria-expanded="true"><b>${esc(dnm(ex.name))}${nb(ex.name)}</b><span>${esc(info.m)} · ${esc(info.e)}${gripTag(ex.name)}</span></button>
       <button class="iconbtn" data-act="exmenu" aria-label="Exercise options">${IC.dots}</button></div>
     <div class="row" style="gap:6px"><button class="chip" data-act="rest" aria-label="Rest time">${IC.clock}Rest ${rest?clk(rest):"off"}</button>${prev.length?`<span class="small mute">Last: ${esc(dfmt(idx()[ex.name][0].date))}</span>`:""}</div>
@@ -828,7 +885,7 @@ function exCard(ex,i){
 const phW=(s,p)=>s.tw!=null?fw(s.tw):p?fw(num(p.w)):"";
 const phR=(s,p)=>s.tr!=null?String(s.tr):s.lo?`${s.lo}-${s.hi}`:p?String(num(p.r)??""):"";
 function setRow(s,j,p,sets){
-  return`<tr data-j="${j}" class="${s.done?"done":""}"><td class="n${s.t==="d"?" dr":""}"><button data-act="stype" aria-label="Set type: ${s.t==="d"?"drop set":"normal"}">${sets?setLab(sets,j):j+1}</button></td>
+  return`<tr data-j="${j}" data-sw="aset" data-swl="Set ${j+1}" class="${s.done?"done":""}"><td class="n${s.t==="d"?" dr":""}"><button data-act="stype" aria-label="Set type: ${s.t==="d"?"drop set":"normal"}">${sets?setLab(sets,j):j+1}</button></td>
   <td class="pv" data-act="copyprev" title="Use previous">${p?esc(fw(num(p.w))+" × "+(num(p.r)??"")):"–"}</td>
   <td><input class="wi" inputmode="decimal" value="${esc(s.w)}" placeholder="${esc(phW(s,p))}" aria-label="Weight"></td>
   <td><input class="ri" inputmode="numeric" value="${esc(s.r)}" placeholder="${esc(phR(s,p))}" aria-label="Reps"></td>
@@ -917,7 +974,7 @@ function saveWorkout(){
 let calM=null;
 function hCard(id,w){
   const ms=w.end?new Date(w.end)-new Date(w.start):0,d=new Date(w.start);
-  return`<button class="card hc" data-act="wopen" data-id="${esc(id)}"><div class="top"><div class="dt"><b>${d.getDate()}</b><span>${d.toLocaleDateString("en-GB",{month:"short"})}</span></div>
+  return`<button class="card hc" data-act="wopen" data-sw="workout" data-swl="${esc(w.title||"Workout")}" data-id="${esc(id)}"><div class="top"><div class="dt"><b>${d.getDate()}</b><span>${d.toLocaleDateString("en-GB",{month:"short"})}</span></div>
   <div class="sp"><h3>${esc(w.title||"Workout")}</h3><div class="small mute">${dfmt(w.start,{weekday:"long"})} · ${tfmt(w.start)}${ms>0?" · "+dur(ms):""} · ${kg(wVol(w))}</div></div></div>
   <div class="hl">${(w.exercises||[]).map(e=>{const b=sstat(e.sets).best;return`<span>${esc(dnm(e.name))}</span><span></span>`}).join("")}</div></button>`;
 }
@@ -2229,11 +2286,11 @@ function routineEditor(id){
   const draw=()=>{el.querySelector("#rbody").innerHTML=`<label class="lbl" for="rt">Name</label><input id="rt" value="${esc(r.title)}" placeholder="e.g. Push day">
     <span class="lbl">Colour</span><div class="swatches">${COLORS.map(c=>`<button data-col="${c}" style="background:${c}" aria-pressed="${r.color===c}" aria-label="Colour ${c}"></button>`).join("")}</div>
     <span class="lbl">Exercises</span>
-    ${r.exercises.map((e,i)=>`<div class="rex" data-i="${i}"><div class="row" style="flex-wrap:nowrap"><span class="drag" data-r="drag" aria-label="Drag to reorder" title="Drag to reorder">⠿</span><span class="mini">${thumb(e.name)}</span><span class="sp rtog" data-r="tog" role="button" aria-expanded="${opn.has(e)}"><b>${esc(dnm(e.name))}${nb(e.name)}</b><span class="small mute">${e.sets.length} set${e.sets.length==1?"":"s"}${e.sets[0]&&e.sets[0].w!=null&&e.sets[0].w!==""?` · ${esc(e.sets[0].w)} kg`:""} <span class="chev">${opn.has(e)?"▲":"▼"}</span></span></span>
+    ${r.exercises.map((e,i)=>`<div class="rex" data-sw="click" data-swc="[data-r=del]" data-swl="${esc(dnm(e.name))}" data-i="${i}"><div class="row" style="flex-wrap:nowrap"><span class="drag" data-r="drag" aria-label="Drag to reorder" title="Drag to reorder">⠿</span><span class="mini">${thumb(e.name)}</span><span class="sp rtog" data-r="tog" role="button" aria-expanded="${opn.has(e)}"><b>${esc(dnm(e.name))}${nb(e.name)}</b><span class="small mute">${e.sets.length} set${e.sets.length==1?"":"s"}${e.sets[0]&&e.sets[0].w!=null&&e.sets[0].w!==""?` · ${esc(e.sets[0].w)} kg`:""} <span class="chev">${opn.has(e)?"▲":"▼"}</span></span></span>
       <button class="iconbtn" data-r="del" aria-label="Remove">${IC.close}</button></div>
       ${opn.has(e)?`<div class="rxb"><div class="row small mute" style="margin-top:8px;align-items:center"><label for="rr${i}">Rest</label><select id="rr${i}" data-r="rest" style="width:auto">${[0,30,45,60,75,90,120,150,180,240,300].map(s=>`<option value="${s}" ${(e.rest??S.settings.rest)===s?"selected":""}>${s?clk(s):"Off"}</option>`).join("")}</select><button class="btn sm replb" data-r="repl">⇄ Replace</button></div>
       <div class="rset small mute" style="margin-top:10px"><span>Set</span><span>Target kg</span><span>Reps (10 or 8-12)</span><span></span></div>
-      ${e.sets.map((s,j)=>`<div class="rset" data-j="${j}"><b>${j+1}</b><input inputmode="decimal" data-r="w" value="${esc(s.w??"")}" aria-label="Target kg"><input data-r="reps" value="${esc(s.lo?s.lo+"-"+s.hi:s.r??"")}" aria-label="Reps"><button class="iconbtn" data-r="sdel" aria-label="Remove set">${IC.close}</button></div>`).join("")}
+      ${e.sets.map((s,j)=>`<div class="rset" data-sw="click" data-swc="[data-r=sdel]" data-swl="Set ${j+1}" data-j="${j}"><b>${j+1}</b><input inputmode="decimal" data-r="w" value="${esc(s.w??"")}" aria-label="Target kg"><input data-r="reps" value="${esc(s.lo?s.lo+"-"+s.hi:s.r??"")}" aria-label="Reps"><button class="iconbtn" data-r="sdel" aria-label="Remove set">${IC.close}</button></div>`).join("")}
       <button class="btn sm" data-r="sadd" style="margin-top:8px">+ Set</button></div>`:""}</div>`).join("")}
     <button class="btn big p" data-r="add">+ Add exercises</button>
     ${isNew?"":`<button class="btn big danger" data-r="rdel" style="margin-top:12px">Delete routine</button>`}`};
