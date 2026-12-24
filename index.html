@@ -3,17 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>BH GYM</title>
+<title>تمريني</title>
 <meta name="claude:search" content="A personal workout tracker for the gym. The home screen suggests the next workout, shows the week, a muscle recovery map and recent records. Log kilograms and reps per set with a rest timer, follow routines, and see history, personal records and progress charts, with a library of over 3,000 exercises and gym machines from major equipment brands. Similar to strength-training log apps.">
 <meta name="theme-color" content="#111214">
 <link href="fonts/fonts.css" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icon-180.png">
-<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png?v=2">
+<link rel="icon" href="icon-192.png?v=2">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="BH GYM">
+<meta name="apple-mobile-web-app-title" content="تمريني">
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#f4f4f1,#0d0e10);--card:light-dark(#ffffff,#17181b);--card2:light-dark(#f0f0ec,#202125);--raise:light-dark(#ffffff,#1d1e22);
@@ -721,7 +721,7 @@ function coachTips(){const out=[],now=Date.now(),I=idx();
   if(sw>=6&&now-dl>6*7*MS_DAY)tips.unshift(`<div class="li"><span class="medal">🧘</span><span class="sp" dir="rtl"><span class="t">وقت أسبوع تخفيف (Deload)</span><br><span class="s">لك ${sw} أسابيع تتمرن ورا بعض. أسبوع خفيف: نفس التمارين بـ 50–60% من الوزن ونص عدد الجولات، عشان جسمك يرتاح وترجع أقوى.</span></span><button class="btn sm" data-act="deload-ok">تم</button></div>`);
   return tips.length?`<div class="sec"><h2>Coach</h2><span class="small mute">نصائح من سجلك</span></div><div class="card list" style="padding:6px 16px">${tips.join("")}</div>`:""}
 function bkTextG(){return JSON.stringify({app:"liftlog",v:1,workouts:S.workouts,routines:S.routines,custom:S.custom,edits:S.edits,settings:S.settings})}
-async function saveBackupG(){const fn="BH-GYM-backup-"+new Date().toLocaleDateString("en-CA")+".json";let ok=false;
+async function saveBackupG(){const fn="Tamreeni-backup-"+new Date().toLocaleDateString("en-CA")+".json";let ok=false;
   if(window.claude&&window.claude.use){try{const dl=await window.claude.use("downloads");if(dl){await dl.save({filename:fn,data:bkTextG()});ok=true}}catch(e){}}
   if(!ok){try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([bkTextG()],{type:"application/json"}));a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);ok=true}catch(e){}}
   if(ok){S.settings.bkAt=Date.now();put("meta/settings",clone(S.settings));toast("Backup file saved")}else toast("Backup not saved")}
@@ -2431,7 +2431,7 @@ function settings(){
   el.querySelector("#credits").onclick=()=>sheet(head("Photo credits")+`<div class="list">${Object.entries(PHOTOS).filter(([k,c])=>!c.nf).map(([k,c])=>`<div class="li"><span class="mini">${c.sp!=null?spr(c.sp):`<img src="img/s/${esc(k)}.jpg" alt="" loading="lazy">`}</span><span class="sp small">${esc(c.t)}<br><span class="s">${credit(c)}</span></span></div>`).join("")}</div>`);
   const bkText=()=>JSON.stringify({app:"liftlog",v:1,workouts:S.workouts,routines:S.routines,custom:S.custom,edits:S.edits,settings:S.settings});
   const restore=txt=>{try{const d=JSON.parse(txt);let n=0;for(const k of["workouts","routines","custom","edits"])for(const [id,v] of Object.entries(d[k]||{})){if(!S[k][id]){S[k][id]=v;put(k+"/"+id,v);n++}}if(d.settings){Object.assign(S.settings,d.settings);put("meta/settings",clone(S.settings))}IDX=null;EXM=null;toast(n+" items restored");closeSheet();render()}catch(e){toast("That is not a valid backup")}};
-  el.querySelector("#bfile").onclick=async()=>{const fn="BH-GYM-backup-"+new Date().toLocaleDateString("en-CA")+".json";if(window.claude&&window.claude.use){try{const dl=await window.claude.use("downloads");if(dl){await dl.save({filename:fn,data:bkText()});toast("Backup file saved");return}}catch(e){toast("File not saved, use Copy backup");return}}try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([bkText()],{type:"application/json"}));a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast("Backup file saved")}catch(e){toast("Could not save a file here, use Copy backup")}};
+  el.querySelector("#bfile").onclick=async()=>{const fn="Tamreeni-backup-"+new Date().toLocaleDateString("en-CA")+".json";if(window.claude&&window.claude.use){try{const dl=await window.claude.use("downloads");if(dl){await dl.save({filename:fn,data:bkText()});toast("Backup file saved");return}}catch(e){toast("File not saved, use Copy backup");return}}try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([bkText()],{type:"application/json"}));a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast("Backup file saved")}catch(e){toast("Could not save a file here, use Copy backup")}};
   el.querySelector("#bopen").onclick=()=>{const f=el.querySelector("#bfin");f.value="";f.click()};
   el.querySelector("#bfin").onchange=e=>{const f=e.target.files[0];if(!f)return;const fr=new FileReader();fr.onload=()=>restore(fr.result);fr.readAsText(f)};
   el.querySelector("#bcopy").onclick=async()=>{const t=bkText();el.querySelector("#bk").value=t;try{await navigator.clipboard.writeText(t);toast("Backup copied")}catch(e){el.querySelector("#bk").select();toast("Select the text and copy it")}};
