@@ -355,6 +355,8 @@ h2 .bdg{font-size:13px}
 .fbtn b,.fcard b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fcard b{white-space:normal;font-size:13.5px;line-height:1.15;text-align:center}
 .fbtn small{white-space:nowrap}
+.fbtn b{white-space:normal;line-height:1.15;overflow:visible}
+.fbtn{gap:8px;padding:8px}
 .fcard{padding:12px 4px 10px;gap:8px;flex-direction:column;justify-content:flex-start}
 .fcard small{text-align:center}
 .fsh .fgrid{grid-template-columns:repeat(3,1fr);gap:8px}
@@ -370,6 +372,17 @@ h2 .bdg{font-size:13px}
 .fcard .fic{width:54px;height:54px}
 .fcard[aria-pressed="true"]{border-color:var(--acc)}
 .fcard:disabled{opacity:.4}
+.arow{display:flex;gap:8px;margin-top:8px;padding-bottom:2px}
+.arow[hidden]{display:none}
+.acard{flex:none;width:96px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border-radius:16px;background:var(--card);border:1.5px solid var(--line);color:var(--ink)}
+.acard[aria-pressed="true"]{border-color:var(--acc)}
+.acard:disabled{opacity:.4}
+.acard b{font-size:12.5px;line-height:1.15;text-align:center;white-space:normal}
+.acard small{font-size:11.5px;color:var(--mute)}
+.aic{width:64px;height:64px;border-radius:50%;overflow:hidden;background:#fff;display:block;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.aic>svg,.aic>img,.aic>.spr,.aic>.lv{width:100%;height:100%;display:block}
+.aic img{object-fit:cover}
+.fbtn small{font-size:11.5px}
 </style>
 </head>
 <body>
@@ -1050,7 +1063,32 @@ function regOpts(F=EF){
   if(!F.m||!REG[F.m])return`<option value="">All areas</option>`;
   return`<option value="">All ${esc(F.m)} areas</option>`+REG[F.m].map(([k,l])=>`<option value="${esc(F.m+"|"+k)}" ${F.r===F.m+"|"+k?"selected":""}>${esc(l)}</option>`).join("");
 }
-function fillReg(){const s=$("#exr");if(!s)return;s.innerHTML=regOpts();s.parentElement.hidden=!(EF.m&&REG[EF.m])}
+function fillReg(){const s=$("#exr");if(!s)return;s.innerHTML=regCards();s.hidden=!(EF.m&&REG[EF.m])}
+let ACN=0;
+function anatPart(view,vb,hl){anatDefs();if(!ANAT.r)return"";const id="cp"+(++ACN);
+  const clips=hl.map(([r,rects],i)=>rects?`<clipPath id="${id}_${i}">${rects.map(([x,y,w,hh])=>`<rect x="${x}" y="${y}" width="${w}" height="${hh}"/>`).join("")}</clipPath>`:"").join("");
+  return`<svg class="anat" viewBox="${vb}" aria-hidden="true"><defs>${clips}</defs><use href="#ao-${view}" class="ao"/><use href="#abase" class="ab"/>${Object.keys(ANAT.r).map(r=>`<use href="#ar-${r}" class="ar"/>`).join("")}${hl.map(([r,rects],i)=>`<use href="#ar-${r}" class="ar p"${rects?` clip-path="url(#${id}_${i})"`:""}/>`).join("")}</svg>`}
+const AREA_PIC={
+ "Chest|upper":["f","157 175 410 410",[["chest",[[200,300,330,58]]]]],
+ "Chest|middle":["f","157 175 410 410",[["chest",[[200,356,330,40]]]]],
+ "Chest|lower":["f","157 175 410 410",[["chest",[[200,394,330,60]]]]],
+ "Shoulders|front":["f","157 175 410 410",[["delt",[[236,290,258,130]]]]],
+ "Shoulders|side":["f","157 175 410 410",[["delt",[[150,290,86,130],[494,290,86,130]]]]],
+ "Shoulders|rear":["b","881 175 410 410",[["rdelt"]]],
+ "Abs|upper":["f","182 380 360 360",[["abs",[[290,420,150,150]]]]],
+ "Abs|lower":["f","182 380 360 360",[["abs",[[290,570,150,160]]]]],
+ "Calves|gastro":["b","876 880 420 420",[["gastro"]]],
+ "Calves|soleus":["b","876 880 420 420",[["soleus"]]],
+ "Glutes|med":["b","876 520 420 420",[["gmed"]]]};
+const AREA_EX={"Back (Lats)|vertical":"Lat Pulldown","Back (Lats)|horizontal":"Seated Cable Row","Back (Lats)|straight":"Straight-Arm Pulldown","Upper Back|rows":"Chest-Supported T-Bar Row","Upper Back|fly":"Face Pull",
+ "Biceps|long":"Incline Dumbbell Curl","Biceps|short":"Lever Preacher Curl","Biceps|brach":"Dumbbell Hammer Curl","Biceps|both":"Barbell Curl",
+ "Triceps|long":"Cable Rope Overhead Extension","Triceps|lateral":"Triceps Pushdown","Triceps|medial":"Cable Reverse Grip Triceps Pushdown","Triceps|general":"Close-Grip Bench Press",
+ "Quads|iso":"Lever Leg Extension","Quads|squat":"Back Squat","Quads|lunge":"Bulgarian Split Squat","Hamstrings|knee":"Lever Lying Leg Curl","Hamstrings|hip":"Romanian Deadlift",
+ "Glutes|thrust":"Hip Thrust","Glutes|kick":"Machine Glute Kickback","Glutes|compound":"Back Squat","Abs|core":"Plank"};
+function areaIcon(key){const a=AREA_PIC[key];if(a)return anatPart(a[0],a[1],a[2]);const n=AREA_EX[key];return n&&exMap()[n]?thumb(n,1):mIcon(key.split("|")[0])}
+function regCards(){if(!EF.m||!REG[EF.m])return"";
+  const c=(v,lab,ic)=>{const n=filterEx({...EF,r:v}).length;return`<button class="acard" data-act="fr" data-r="${esc(v)}" aria-pressed="${(EF.r||"")===v}" ${n||!v?"":"disabled"}><span class="aic">${ic}</span><b>${esc(lab)}</b><small>${n}</small></button>`};
+  return c("","All "+EF.m,mIcon(EF.m))+REG[EF.m].map(([k,l])=>c(EF.m+"|"+k,l,areaIcon(EF.m+"|"+k))).join("")}
 
 const brandOpts=v=>`<option value="">All brands</option><option value="@fav" ${v==="@fav"?"selected":""}>⭐ Favorites</option><option value="@gym" ${v==="@gym"?"selected":""}>🏠 My gym</option><option value="-" ${v==="-"?"selected":""}>General (no brand)</option>${BRANDS.map(b=>`<option ${v===b?"selected":""}>${esc(b)}</option>`).join("")}`;
 const SRx=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -1059,7 +1097,7 @@ function voiceSearch(b){if(!SRx)return;const inp=document.getElementById(b.datas
 function vLibrary(){
   return ph("Library",`<button class="btn sm" data-act="ai-scan">🤖 AI</button> <button class="btn sm" data-act="custom-new">+ Custom</button>`)+`<div class="wrap">
   <div class="sbox">${IC.search}<input id="exq" type="search" placeholder="Search ${Object.keys(exMap()).length} exercises and machines" value="${esc(EF.q)}" aria-label="Search exercises">${SRx?`<button class="iconbtn mic" data-act="voice" data-t="exq" aria-label="Voice search">🎤</button>`:""}</div>
-  <div class="fbar" id="fbar">${fbarHtml()}</div>   <div class="row" style="flex-wrap:nowrap;margin-top:6px"><select id="exb" aria-label="Brand" style="width:100%">${brandOpts(EF.b)}</select></div><div class="row" style="margin-top:6px" ${EF.m&&REG[EF.m]?"":"hidden"}><select id="exr" aria-label="Muscle area" style="width:100%">${regOpts()}</select></div>
+  <div class="fbar" id="fbar">${fbarHtml()}</div>   <div class="row" style="flex-wrap:nowrap;margin-top:6px"><select id="exb" aria-label="Brand" style="width:100%">${brandOpts(EF.b)}</select></div><div class="arow scroll" id="exr" ${EF.m&&REG[EF.m]?"":"hidden"}>${regCards()}</div>
   <div class="card list" id="exlist" style="margin-top:12px;padding:4px 14px"></div></div>`;
 }
 const HAYC={};function hay(x){if(HAYC[x.n])return HAYC[x.n];let h=(x.n+" "+x.m+" "+x.e+" "+x.b).toLowerCase();
@@ -1088,7 +1126,7 @@ Other:'<circle cx="14" cy="24" r="3" fill="#222"/><circle cx="24" cy="24" r="3" 
 function eIcon(e){if(!e)return`<svg viewBox="0 0 48 48" stroke="#222" stroke-linecap="round" fill="none"><rect x="8" y="10" width="13" height="13" rx="3" stroke-width="2.4"/><rect x="27" y="10" width="13" height="13" rx="3" stroke-width="2.4"/><rect x="8" y="27" width="13" height="13" rx="3" stroke-width="2.4"/><rect x="27" y="27" width="13" height="13" rx="3" stroke-width="2.4"/></svg>`;
   if(e==="Bodyweight"||e==="None")return mIcon("");
   return`<svg viewBox="0 0 48 48" stroke="#222" stroke-linecap="round">${EQI[e]||EQI.Other}</svg>`}
-function fbarHtml(){return`<button class="fbtn" data-act="fmsheet" aria-pressed="${!!EF.m}"><span class="fic">${mIcon(EF.m)}</span><span><small>Muscle group</small><b>${esc(EF.m||"All muscles")}</b></span></button><button class="fbtn" data-act="fesheet" aria-pressed="${!!EF.e}"><span class="fic">${eIcon(EF.e)}</span><span><small>Equipment</small><b>${esc(EF.e||"All equipment")}</b></span></button>`}
+function fbarHtml(){return`<button class="fbtn" data-act="fmsheet" aria-pressed="${!!EF.m}"><span class="fic">${mIcon(EF.m)}</span><span><small>Muscle group</small><b>${esc(EF.m||"All")}</b></span></button><button class="fbtn" data-act="fesheet" aria-pressed="${!!EF.e}"><span class="fic">${eIcon(EF.e)}</span><span><small>Equipment</small><b>${esc(EF.e||"All")}</b></span></button>`}
 function filterSheet(kind){
   const cnt=f=>filterEx({...EF,...f}).length;
   const card=(v,lab,ic,cur)=>{const n=kind==="m"?cnt({m:v,r:v===EF.m?EF.r:""}):cnt({e:v});return`<button class="fcard" data-act="${kind==="m"?"fm":"fe"}" data-${kind}="${esc(v)}" aria-pressed="${cur}" ${n||!v?"":"disabled"}><span class="fic">${ic}</span><span><b>${esc(lab)}</b><small>${n}</small></span></button>`};
@@ -2373,7 +2411,8 @@ document.addEventListener("click",e=>{
   case"pm":PM=b.dataset.k;$("#pbody").innerHTML=exProgress(PX);drawCharts();break;
   case"toprog":PX=b.dataset.n;while(sheets.length)closeSheet();if(view==="progress")render();else nav("#progress");break;
   case"fm":EF.m=b.dataset.m;EF.limit=60;if(EF.r&&EF.r.split("|")[0]!==EF.m)EF.r="";if(b.closest(".sh"))closeSheet();fillReg();if($("#fbar"))$("#fbar").innerHTML=fbarHtml();fillExList();break;
-   case"fe":EF.e=b.dataset.e;EF.limit=60;if(b.closest(".sh"))closeSheet();if($("#fbar"))$("#fbar").innerHTML=fbarHtml();fillExList();break;
+   case"fr":EF.r=b.dataset.r;EF.limit=60;fillReg();fillExList();break;
+   case"fe":EF.e=b.dataset.e;EF.limit=60;if(b.closest(".sh"))closeSheet();if($("#fbar"))$("#fbar").innerHTML=fbarHtml();fillReg();fillExList();break;
    case"fmsheet":filterSheet("m");break;
    case"fesheet":filterSheet("e");break;
   case"more":EF.limit+=100;fillExList();break;
