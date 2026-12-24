@@ -415,6 +415,9 @@ h2 .bdg{font-size:13px}
 .sdrag{display:inline-grid;place-items:center;width:18px;min-height:40px;font-size:17px;line-height:1;color:var(--mute,#8a8a85);opacity:.75;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;vertical-align:middle}
 tr[data-j],.rset[data-j]{transition:transform .14s}
 tr.sdragging,.rset.sdragging{transition:none;position:relative;z-index:5;background:var(--card2);box-shadow:0 8px 22px rgb(0 0 0/.5)}
+.rdh{flex:none;align-self:center;width:20px;margin-right:-4px;display:grid;place-items:center;min-height:56px;font-size:20px;line-height:1;color:var(--mute,#8a8a85);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.rrow[data-id]{transition:transform .14s}
+.rrow.rdragging{transition:none;position:relative;z-index:5;background:var(--card,#16171b);box-shadow:0 10px 26px rgb(0 0 0/.55);border-radius:14px}
 </style>
 </head>
 <body>
@@ -794,7 +797,7 @@ function vTrain(){
   <div class="rlist">
     <button class="rrow" data-act="r-new"><span class="rtile add">${IC.plus.replace("<svg",'<svg width="30" height="30"')}</span><span class="rb"><b>Add workout routine</b></span></button>
     ${rl.map(([id,r])=>{const last=lastOfRoutine(id,r),n=(r.exercises||[]).length;
-    return`<div class="rrow" data-act="r-view" data-sw="routine" data-swl="${esc(r.title||"Routine")}" data-id="${esc(id)}" role="button" tabindex="0" aria-label="View ${esc(r.title)}"><span class="rtile" style="background:${esc(r.color||"#ff5a1f")}">${esc(rtLabel(r.title))}</span>
+    return`<div class="rrow" data-act="r-view" data-sw="routine" data-swl="${esc(r.title||"Routine")}" data-id="${esc(id)}" role="button" tabindex="0" aria-label="View ${esc(r.title)}"><span class="rdh" aria-label="Drag to reorder routine">⠿</span><span class="rtile" style="background:${esc(r.color||"#ff5a1f")}">${esc(rtLabel(r.title))}</span>
       <span class="rb"><b>${esc(r.title||"Routine")}</b><span>${n} Exercise${n===1?"":"s"}${nx&&nx[0]===id?' · <i class="upn">Up next</i>':""}</span>${last?`<span>${IC.clock.replace("<svg",'<svg width="15" height="15"')}${esc(ago(last.start))}</span>`:""}</span>
       <button class="rplay" data-act="r-start" data-id="${esc(id)}" aria-label="Start ${esc(r.title)}"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg></button>
       <button class="iconbtn" data-act="r-menu" data-id="${esc(id)}" aria-label="Routine options">${IC.dots}</button></div>`}).join("")}
@@ -820,7 +823,7 @@ function swDo(el){const k=el.dataset.sw,id=el.dataset.id;
   if(k==="click"){const b=el.querySelector(el.dataset.swc);if(b)b.click()}}
 (()=>{let st=null,red=null,eat=false;
   const reset=(el,anim)=>{if(red){red.remove();red=null}if(el){el.style.transition=anim?"transform .2s":"";el.style.transform="";setTimeout(()=>{el.style.transition=""},220)}};
-  document.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse"&&e.button!==0)return;const el=e.target.closest("[data-sw]");if(!el||e.target.closest(".drag,.adrag,.sdrag,select,.swc"))return;st={el,x:e.clientX,y:e.clientY,on:false,dx:0}},true);
+  document.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse"&&e.button!==0)return;const el=e.target.closest("[data-sw]");if(!el||e.target.closest(".drag,.adrag,.sdrag,.rdh,select,.swc"))return;st={el,x:e.clientX,y:e.clientY,on:false,dx:0}},true);
   document.addEventListener("pointermove",e=>{if(!st)return;const dx=e.clientX-st.x,dy=e.clientY-st.y;
     if(!st.on){if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)){st=null;return}if(dx<-14&&Math.abs(dx)>Math.abs(dy)*1.4){st.on=true;st.r=st.el.getBoundingClientRect();red=document.createElement("div");red.className="swred";red.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>';document.body.append(red);const a=document.activeElement;if(a&&a.blur&&st.el.contains(a))a.blur()}else return}
     st.dx=Math.min(0,dx);const w=-st.dx;st.el.style.transform=`translateX(${st.dx}px)`;
@@ -865,6 +868,25 @@ document.addEventListener("pointerdown",e=>{const hd=e.target.closest(".sdrag");
     if(row.matches("tr")&&S.active){const ex=S.active.exercises[+row.closest("article[data-i]").dataset.i];if(!ex)return;const [m]=ex.sets.splice(from,1);ex.sets.splice(to,0,m);saveActive();render()}
     else{const box=row.closest(".rex");if(!box)return;const b=document.createElement("button");b.hidden=true;b.dataset.r="smove";b.dataset.f=from;b.dataset.t=to;box.append(b);b.click()}};
   hd.addEventListener("pointermove",mv,{passive:false});hd.addEventListener("pointerup",up);hd.addEventListener("pointercancel",up)},true);
+
+/* ---------- drag to reorder routines ---------- */
+document.addEventListener("click",e=>{if(e.target.closest(".rdh")){e.stopPropagation();e.preventDefault()}},true);
+document.addEventListener("pointerdown",e=>{const hd=e.target.closest(".rdh");if(!hd)return;e.preventDefault();e.stopPropagation();
+  const row=hd.closest(".rrow[data-id]");if(!row)return;const rows=[...row.parentElement.querySelectorAll(".rrow[data-id]")],from=rows.indexOf(row);
+  const base=rows.map(x=>{const r=x.getBoundingClientRect();return{t:r.top,h:r.height}}),H=rows.length>1?Math.abs(base[1].t-base[0].t):base[from].h+8;
+  let y=e.clientY,to=from;const y0=e.clientY;try{hd.setPointerCapture(e.pointerId)}catch(_){}row.classList.add("rdragging");if(navigator.vibrate)try{navigator.vibrate(12)}catch(_){}
+  const paint=()=>{const dy=y-y0;row.style.transform=`translateY(${dy}px)`;const c=base[from].t+base[from].h/2+dy;to=0;for(let k=0;k<rows.length;k++){if(k!==from&&c>base[k].t+base[k].h/2)to++}
+    rows.forEach((x,k)=>{if(k===from)return;let d=0;if(from<to&&k>from&&k<=to)d=-H;if(from>to&&k<from&&k>=to)d=H;x.style.transform=d?`translateY(${d}px)`:""})};
+  const mv=ev=>{y=ev.clientY;paint();ev.preventDefault()};
+  const up=()=>{hd.removeEventListener("pointermove",mv);hd.removeEventListener("pointerup",up);hd.removeEventListener("pointercancel",up);rows.forEach(x=>x.style.transform="");row.classList.remove("rdragging");
+    if(to===from)return;const L=rows.map(x=>x.dataset.id),[m]=L.splice(from,1);L.splice(to,0,m);
+    L.forEach((x,o)=>{if(S.routines[x]&&S.routines[x].order!==o){S.routines[x]={...S.routines[x],order:o};put("routines/"+x,clone(S.routines[x]))}});render()};
+  hd.addEventListener("pointermove",mv,{passive:false});hd.addEventListener("pointerup",up);hd.addEventListener("pointercancel",up)},true);
+/* ---------- rest over: notification that vibrates when the app is in the background ---------- */
+function askNotif(){try{if(!window.claude&&"Notification" in window&&Notification.permission==="default"&&!S.settings.nasked){S.settings.nasked=1;put("meta/settings",clone(S.settings));toast("Allow notifications so your phone vibrates when rest is over");Notification.requestPermission().catch(()=>{})}}catch(e){}}
+function restNotify(){try{if(!document.hidden||S.settings.vib===false||!("Notification" in window)||Notification.permission!=="granted"||!navigator.serviceWorker)return;
+  navigator.serviceWorker.ready.then(r=>r.showNotification("⏱ Rest over",{body:nextUp(),tag:"bh-rest",renotify:true,vibrate:[400,150,400,150,600],requireInteraction:false,icon:"icon-192.png",badge:"icon-192.png",data:{url:location.href}})).catch(()=>{})}catch(e){}}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&navigator.serviceWorker)navigator.serviceWorker.ready.then(r=>r.getNotifications({tag:"bh-rest"})).then(n=>n&&n.forEach(x=>x.close())).catch(()=>{})});
 function vLogger(){
   const a=S.active;
   return`<div class="lhead"><div class="wrap"><button class="iconbtn" data-act="go-home" aria-label="Minimise workout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button><textarea id="atitle" rows="1" enterkeyhint="done" aria-label="Workout name">${esc(a.title)}</textarea><button class="iconbtn" data-act="focus" aria-label="Focus mode" title="Focus mode" style="${S.settings.focus?"color:var(--acc)":""}">${S.settings.focus?"◉":"◎"}</button><span class="clock${a.pat?" paused":""}" id="elapsed">${clk(aEl(a)/1000)}</span><button class="btn p sm" data-act="finish">Finish</button></div><div class="prog"><i id="aprog" style="width:${aProg()*100}%"></i></div></div>
@@ -945,12 +967,12 @@ function schedBeep(sec){
   for(const [dt,f] of [[0,880],[.25,880],[.5,1320]]){const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;g.gain.setValueAtTime(0,t0+dt);g.gain.linearRampToValueAtTime(.35,t0+dt+.02);g.gain.linearRampToValueAtTime(0,t0+dt+.2);o.connect(g).connect(actx.destination);o.start(t0+dt);o.stop(t0+dt+.22);beepNodes.push(o)}
 }
 function nextUp(){const a=S.active;if(!a)return"";for(const ex of a.exercises){const j=ex.sets.findIndex(s=>!s.done);if(j>=0){const s=ex.sets[j],p=prevSets(ex.name)[j];const w=s.w||phW(s,p),r=s.r||phR(s,p);return`Next: ${dnm(ex.name)}${w?" · "+w+" kg":""}${r?" × "+r:""}`}}return"All sets done. Tap Finish when ready."}
-function startTimer(sec){if(!sec)return;if(S.active&&S.active.pat)resumeW();audio();S.timer={end:Date.now()+sec*1000,total:sec,fired:false};schedBeep(sec);$("#tnext").textContent=nextUp();tick()}
+function startTimer(sec){if(!sec)return;askNotif();if(S.active&&S.active.pat)resumeW();audio();S.timer={end:Date.now()+sec*1000,total:sec,fired:false};schedBeep(sec);$("#tnext").textContent=nextUp();tick()}
 function stopTimer(){S.timer=null;beepNodes.forEach(o=>{try{o.stop()}catch(e){}});beepNodes=[];$("#rest").classList.remove("on")}
 function tick(){
   const t=S.timer;
   if(t){const pz=t.pl!=null,left=(pz?t.pl:t.end-Date.now())/1000;$("#rest").classList.add("on");$("#rest").classList.toggle("pz",pz);if(pz)$("#tnext").textContent="⏸ Paused";$("#tt").textContent=clk(Math.ceil(left));$("#rgc").setAttribute("stroke-dashoffset",169.6*(1-Math.max(0,Math.min(1,left/t.total))));
-    if(!pz&&left<=0&&!t.fired){t.fired=true;$("#tt").textContent="Go!";if(S.settings.vib!==false)try{navigator.vibrate&&navigator.vibrate([250,120,250])}catch(e){}setTimeout(()=>{if(S.timer===t)stopTimer()},2000)}}
+    if(!pz&&left<=0&&!t.fired){t.fired=true;$("#tt").textContent="Go!";restNotify();if(S.settings.vib!==false)try{navigator.vibrate&&navigator.vibrate([250,120,250])}catch(e){}setTimeout(()=>{if(S.timer===t)stopTimer()},2000)}}
   if(S.active){const s=clk(aEl(S.active)/1000);const e=$("#elapsed");if(e)e.textContent=s;const d=$("#wsd");if(d)d.textContent=s;const r=$("#rclock");if(r)r.textContent=s}
 }
 setInterval(tick,250);
