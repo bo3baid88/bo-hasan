@@ -775,6 +775,7 @@ function agoA(iso){const a=new Date(iso),n=new Date();a.setHours(0,0,0,0);n.setH
   if(d<=0)return"اليوم";if(d===1)return"أمس";if(d===2)return"منذ يومين";if(d<=10)return"منذ "+d+" أيام";if(d<14)return"منذ "+d+" يومًا";
   const w=Math.round(d/7);if(d<60)return w===2?"منذ أسبوعين":"منذ "+w+" أسابيع";const m=Math.round(d/30);return m===2?"منذ شهرين":m<=10?"منذ "+m+" أشهر":"منذ "+m+" شهرًا"}
 const durA=ms=>{const m=Math.round(ms/6e4);return m>=60?Math.floor(m/60)+" س "+(m%60)+" د":m+" دقيقة"};
+const nWA=n=>n===1?"تمرين واحد":n===2?"تمرينان":n<=10&&n>=3?n+" تمارين":n===0?"لا تمارين":n+" تمرينًا";
 const nExA=n=>n===1?"تمرين واحد":n===2?"تمرينان":n<=10?n+" تمارين":n+" تمرينًا";
 function vHome(){
   const now=new Date(),hr=now.getHours(),all=sorted();
@@ -824,7 +825,7 @@ function vHome(){
 /* ---------- train ---------- */
 const rtLabel=t=>{t=(t||"").trim();const m=t.match(/^([A-Za-z]{0,2}\d{1,2})\b/);if(m)return m[1].toUpperCase();const w=t.split(/[\s·\-]+/).filter(Boolean);return(w.length>1?[...w[0]][0]+[...w[1]][0]:[...(w[0]||"R")].slice(0,2).join("")).toUpperCase()};
 function rMenu(id){const r=S.routines[id];if(!r)return;
-  const el=sheet(head(esc(r.title))+`<div class="list"><button class="li" data-k="start">Start workout</button><button class="li" data-k="view">View routine</button><button class="li" data-k="edit">Edit routine</button><button class="li" data-k="up">Move up</button><button class="li" data-k="down">Move down</button></div>`);
+  const el=sheet(head(esc(r.title))+`<div class="list"><button class="li" data-k="start">${AR("ابدأ التمرين")}</button><button class="li" data-k="view">${AR("عرض الروتين")}</button><button class="li" data-k="edit">${AR("تعديل الروتين")}</button><button class="li" data-k="up">${AR("نقل للأعلى")}</button><button class="li" data-k="down">${AR("نقل للأسفل")}</button></div>`);
   el.addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(!b)return;const k=b.dataset.k;closeSheet();
     if(k==="start")return startRoutine(id);if(k==="view")return routineView(id);if(k==="edit")return routineEditor(id);
     const L=routineList().map(x=>x[0]),i=L.indexOf(id),j=k==="up"?i-1:i+1;if(j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];
@@ -832,20 +833,20 @@ function rMenu(id){const r=S.routines[id];if(!r)return;
 }
 function vTrain(){
   const rl=routineList(),nx=nextRoutine();
-  return ph("Train",`<button class="iconbtn" data-act="settings" aria-label="Settings">${IC.gear}</button>`)+`<div class="wrap">
-  ${S.active?`<button class="card quick" data-act="resume" style="border-color:var(--acc)"><span class="ic">${IC.bolt}</span><span class="sp"><b>Resume ${esc(S.active.title)}</b><br><span class="small mute">Your workout is still running</span></span></button>`:
-  `<button class="card quick" data-act="start-empty"><span class="ic">${IC.plus}</span><span class="sp"><b>Start an empty workout</b><br><span class="small mute">Pick exercises as you go</span></span></button>`}
-  <div class="sec"><button class="rtname" data-act="rt-name" aria-label="Rename this section"><h2>${esc(S.settings.rtitle||"My routines")}</h2><span aria-hidden="true">✎</span></button></div>
+  return ph("التدريب",`<button class="iconbtn" data-act="settings" aria-label="الإعدادات">${IC.gear}</button>`)+`<div class="wrap">
+  ${S.active?`<button class="card quick" data-act="resume" style="border-color:var(--acc)"><span class="ic">${IC.bolt}</span><span class="sp"><b>${AR("استئناف")} <bdi dir="ltr">${esc(S.active.title)}</bdi></b><br><span class="small mute">${AR("تمرينك ما زال قيد التنفيذ")}</span></span></button>`:
+  `<button class="card quick" data-act="start-empty"><span class="ic">${IC.plus}</span><span class="sp"><b>${AR("ابدأ تمرينًا فارغًا")}</b><br><span class="small mute">${AR("اختر التمارين أثناء التدريب")}</span></span></button>`}
+  <div class="sec"><button class="rtname" data-act="rt-name" aria-label="Rename this section"><h2>${S.settings.rtitle?esc(S.settings.rtitle):AR("روتيناتي")}</h2><span aria-hidden="true">✎</span></button></div>
   <div class="rlist">
-    <button class="rrow" data-act="r-new"><span class="rtile add">${IC.plus.replace("<svg",'<svg width="30" height="30"')}</span><span class="rb"><b>Add workout routine</b></span></button>
+    <button class="rrow" data-act="r-new"><span class="rtile add">${IC.plus.replace("<svg",'<svg width="30" height="30"')}</span><span class="rb"><b>${AR("إضافة روتين")}</b></span></button>
     ${rl.map(([id,r])=>{const last=lastOfRoutine(id,r),n=(r.exercises||[]).length;
     return`<div class="rrow" data-act="r-view" data-sw="routine" data-swl="${esc(r.title||"Routine")}" data-id="${esc(id)}" role="button" tabindex="0" aria-label="View ${esc(r.title)}"><span class="rdh" aria-label="Drag to reorder routine">⠿</span><span class="rtile" style="background:${esc(r.color||"#ff5a1f")}">${esc(rtLabel(r.title))}</span>
-      <span class="rb"><b>${esc(r.title||"Routine")}</b><span>${n} Exercise${n===1?"":"s"}${nx&&nx[0]===id?' · <i class="upn">Up next</i>':""}</span>${last?`<span>${IC.clock.replace("<svg",'<svg width="15" height="15"')}${esc(ago(last.start))}</span>`:""}</span>
+      <span class="rb"><b>${esc(r.title||"Routine")}</b><span>${AR(nExA(n))}${nx&&nx[0]===id?` · <i class="upn">${AR("القادم")}</i>`:""}</span>${last?`<span>${IC.clock.replace("<svg",'<svg width="15" height="15"')}${AR(agoA(last.start))}</span>`:""}</span>
       <button class="rplay" data-act="r-start" data-id="${esc(id)}" aria-label="Start ${esc(r.title)}"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg></button>
       <button class="iconbtn" data-act="r-menu" data-id="${esc(id)}" aria-label="Routine options">${IC.dots}</button></div>`}).join("")}
   </div>
-  <div class="sec"><h2>Tools</h2></div>
-  <button class="card quick" data-act="plates"><span class="ic">${IC.plate}</span><span class="sp"><b>Plate calculator</b><br><span class="small mute">Which plates to load for a target weight</span></span></button>
+  <div class="sec"><h2>${AR("أدوات")}</h2></div>
+  <button class="card quick" data-act="plates"><span class="ic">${IC.plate}</span><span class="sp"><b>${AR("حاسبة الأقراص")}</b><br><span class="small mute">${AR("الأقراص التي تضعها للوصول إلى الوزن المستهدف")}</span></span></button>
   </div>`;
 }
 
@@ -1088,37 +1089,37 @@ function vHistory(){
   let cal=["M","T","W","T","F","S","S"].map(d=>`<b>${d}</b>`).join("")+"<span class='x'></span>".repeat(first);
   for(let d=1;d<=days;d++){const k=y+"-"+mo+"-"+d;cal+=`<span class="${on.has(k)?"on":""} ${k===today?"td":""}">${d}</span>`}
   let list="",cur="";
-  for(const [id,w] of all){const m=dfmt(w.start,{month:"long",year:"numeric"});if(m!==cur){cur=m;list+=`<div class="month">${m}</div>`}list+=hCard(id,w)}
-  return ph("History",`<span class="small mute">${all.length} workouts</span>`)+`<div class="wrap">
-  <div class="card"><div class="row"><button class="iconbtn" data-act="calp" aria-label="Previous month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></button><h3 class="sp" style="text-align:center">${calM.toLocaleDateString("en-GB",{month:"long",year:"numeric"})}</h3><button class="iconbtn" data-act="caln" aria-label="Next month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button></div>
-  <div class="cal">${cal}</div><p class="small mute" style="margin:12px 0 0;text-align:center">${inMonth.length} workouts · ${kg(inMonth.reduce((a,[,w])=>a+wVol(w),0))} this month</p></div>
-  ${list||'<div class="empty">No workouts yet.</div>'}</div>`;
+  for(const [id,w] of all){const m=dfA(w.start,{month:"long",year:"numeric"});if(m!==cur){cur=m;list+=`<div class="month">${AR(m)}</div>`}list+=hCard(id,w)}
+  return ph("السجل",`<span class="small mute">${AR(nWA(all.length))}</span>`)+`<div class="wrap">
+  <div class="card"><div class="row"><button class="iconbtn" data-act="calp" aria-label="Previous month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></button><h3 class="sp" style="text-align:center">${AR(calM.toLocaleDateString("ar-u-nu-latn",{month:"long",year:"numeric"}))}</h3><button class="iconbtn" data-act="caln" aria-label="Next month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button></div>
+  <div class="cal">${cal}</div><p class="small mute" style="margin:12px 0 0;text-align:center">${AR(`${nWA(inMonth.length)} · ${LB(kg(inMonth.reduce((a,[,w])=>a+wVol(w),0)))} هذا الشهر`)}</p></div>
+  ${list||`<div class="empty">${AR("لا توجد تمارين بعد.")}</div>`}</div>`;
 }
 async function shareCard(id){const w=S.workouts[id];if(!w)return;const W=1080,H=1350,c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");
   const acc=getComputedStyle(document.documentElement).getPropertyValue("--acc").trim()||"#ff5a1f";
   x.fillStyle="#111214";x.fillRect(0,0,W,H);const g=x.createRadialGradient(W*.85,0,50,W*.85,0,900);g.addColorStop(0,acc+"55");g.addColorStop(1,"#11121400");x.fillStyle=g;x.fillRect(0,0,W,H);
   x.fillStyle=acc;x.fillRect(0,0,W,14);drawLogo(x,70,58,72);x.fillStyle="#fff";x.font="800 46px Inter,system-ui,sans-serif";x.fillText("تمريني",160,104);x.fillStyle=acc;x.font="700 20px Inter,system-ui,sans-serif";x.fillText("T A M R E E N I",162,132);
-  x.font="800 76px Inter,system-ui,sans-serif";x.fillText((w.title||"Workout").slice(0,24),70,220);x.fillStyle="#a3a39d";x.font="500 34px Inter,system-ui,sans-serif";x.fillText(dfmt(w.start,{weekday:"long",day:"numeric",month:"long",year:"numeric"}),70,275);
-  const ex=w.exercises||[],sets=ex.reduce((n,e)=>n+e.sets.length,0),st=[["Duration",w.end?dur(new Date(w.end)-new Date(w.start)):"–"],["Volume",kg(wVol(w))],["Sets",String(sets)]];
-  st.forEach(([k,v],i)=>{const X=70+i*320;x.fillStyle="#1d1f22";x.beginPath();x.roundRect(X,320,290,150,28);x.fill();x.fillStyle="#a3a39d";x.font="600 28px Inter,system-ui,sans-serif";x.fillText(k,X+28,368);x.fillStyle="#fff";x.font="800 50px Inter,system-ui,sans-serif";x.fillText(v,X+28,440)});
+  x.font="800 76px Inter,system-ui,sans-serif";x.fillText((w.title||"Workout").slice(0,24),70,220);x.fillStyle="#a3a39d";x.font="500 34px Inter,system-ui,sans-serif";x.fillText(dfA(w.start,{weekday:"long",day:"numeric",month:"long",year:"numeric"}),70,275);
+  const ex=w.exercises||[],sets=ex.reduce((n,e)=>n+e.sets.length,0),st=[["المدة",w.end?durA(new Date(w.end)-new Date(w.start)):"–"],["الحجم",kg(wVol(w))],["Sets",String(sets)]];
+  st.forEach(([k,v],i)=>{const X=70+i*320;x.fillStyle="#1d1f22";x.beginPath();x.roundRect(X,320,290,150,28);x.fill();x.fillStyle="#a3a39d";x.font="600 28px Inter,system-ui,sans-serif";x.fillText(k,X+28,368);x.fillStyle="#fff";x.font="800 50px Inter,system-ui,sans-serif";if(/[؀-ۿ]/.test(v)){x.direction="rtl";x.textAlign="right";x.fillText(v,X+262,440);x.direction="ltr";x.textAlign="left"}else x.fillText(v,X+28,440)});
   let y=540;x.font="700 30px Inter,system-ui,sans-serif";for(const e of ex.slice(0,9)){const b=e.sets.reduce((m,s)=>e1(num(s.w),num(s.r))>e1(num(m.w),num(m.r))?s:m,e.sets[0]||{});let n=dnm(e.name);while(x.measureText(n).width>700&&n.length>4)n=n.slice(0,-2);if(n!==dnm(e.name))n+="…";
     x.fillStyle="#fff";x.font="700 32px Inter,system-ui,sans-serif";x.fillText(n,70,y);x.fillStyle=acc;x.font="700 32px Inter,system-ui,sans-serif";const t=isCardio(e.name)?"":`${e.sets.length}× · ${fw(num(b.w))}×${num(b.r)??""}`;x.textAlign="right";x.fillText(t,W-70,y);x.textAlign="left";y+=78}
-  if(ex.length>9){x.fillStyle="#a3a39d";x.fillText("+ "+(ex.length-9)+" more",70,y)}
+  if(ex.length>9){x.fillStyle="#a3a39d";x.fillText("+ "+(ex.length-9)+" أخرى",70,y)}
   const blob=await new Promise(r=>c.toBlob(r,"image/png"));const f=new File([blob],"workout.png",{type:"image/png"});
   try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:w.title||"Workout"});return}}catch(e){if(e.name==="AbortError")return}
-  const url=URL.createObjectURL(blob);sheet(head("Summary card")+`<img src="${url}" alt="Workout summary" style="width:100%;border-radius:16px"><p class="small mute" dir="rtl" style="margin-top:8px">اضغط مطوّل على الصورة عشان تحفظها أو تشاركها.</p>`)}
+  const url=URL.createObjectURL(blob);sheet(head("صورة الملخص")+`<img src="${url}" alt="ملخص التمرين" style="width:100%;border-radius:16px"><p class="small mute" dir="rtl" style="margin-top:8px">اضغط مطوّلًا على الصورة لحفظها أو مشاركتها.</p>`)}
 function wDetail(id){
   const w=S.workouts[id];if(!w)return;
-  sheet(head(esc(w.title||"Workout"))+`<p class="mute" style="margin-top:0">${dfmt(w.start,{weekday:"long",day:"numeric",month:"long",year:"numeric"})} · ${tfmt(w.start)}${w.end?" · "+dur(new Date(w.end)-new Date(w.start)):""} · ${kg(wVol(w))}</p>
-  ${(w.exercises||[]).map((e,i,A)=>{const c=isCardio(e.name),inf=exInfo(e.name);return`${ssHead(e,i,A)}<div class="card ex fx${e.ss?" ss":""}"${e.ss?` style="--ssc:${ssCol(e.ss)}"`:""}><div class="exh"><button class="thumb" data-act="info" data-n="${esc(e.name)}">${thumb(e.name)}</button><button class="nm" data-fold aria-expanded="false"><b>${esc(dnm(e.name))}${nb(e.name)}</b><span class="meta">${esc(inf.m)}${e.uni?" · ☝️ Single":""}</span></button></div><div class="fb">
+  sheet(head(esc(w.title||"Workout"))+`<p class="mute" style="margin-top:0">${AR(`${dfA(w.start,{weekday:"long",day:"numeric",month:"long",year:"numeric"})} · ${tfmt(w.start)}${w.end?" · "+durA(new Date(w.end)-new Date(w.start)):""} · ${LB(kg(wVol(w)))}`)}</p>
+  ${(w.exercises||[]).map((e,i,A)=>{const c=isCardio(e.name),inf=exInfo(e.name);return`${ssHead(e,i,A)}<div class="card ex fx${e.ss?" ss":""}"${e.ss?` style="--ssc:${ssCol(e.ss)}"`:""}><div class="exh"><button class="thumb" data-act="info" data-n="${esc(e.name)}">${thumb(e.name)}</button><button class="nm" data-fold aria-expanded="false"><b>${esc(dnm(e.name))}${nb(e.name)}</b><span class="meta">${esc(inf.m)}${e.uni?" · ☝️ "+AR("يد واحدة"):""}</span></button></div><div class="fb">
     <table class="t"><thead><tr><th>Set</th><th>${c?"km":"kg"}</th><th>${c?"min":"Reps"}</th>${c?"":"<th>Est. 1RM</th>"}</tr></thead><tbody>${e.sets.map((s,j)=>`<tr><td${s.t==="d"?' class="dr"':""}>${setLab(e.sets,j)}</td><td>${fw(num(s.w))}</td><td>${num(s.r)??""}</td>${c?"":`<td>${fw(Math.round(e1(num(s.w),num(s.r))*10)/10)||""}</td>`}</tr>`).join("")}</tbody></table></div></div>`}).join("")}
-  <div class="row" style="margin-top:14px"><button class="btn" data-act="wcard" data-id="${esc(id)}">📸 Summary card</button><button class="btn p" data-act="repeat" data-id="${esc(id)}">Repeat this workout</button><button class="btn danger" data-act="wdel" data-id="${esc(id)}">Delete</button></div>`);
+  <div class="row" style="margin-top:14px"><button class="btn" data-act="wcard" data-id="${esc(id)}">📸 ${AR("صورة الملخص")}</button><button class="btn p" data-act="repeat" data-id="${esc(id)}">${AR("كرّر هذا التمرين")}</button><button class="btn danger" data-act="wdel" data-id="${esc(id)}">${AR("حذف")}</button></div>`);
 }
 
 /* ---------- progress ---------- */
 let PX=null,PM="e1rm";
 function vProgress(){
-  const all=sorted();if(!all.length)return ph("Progress")+`<div class="wrap"><div class="empty">Log a workout to see your progress.</div></div>`;
+  const all=sorted();if(!all.length)return ph("التقدم")+`<div class="wrap"><div class="empty">${AR("سجّل تمرينًا لترى تقدّمك.")}</div></div>`;
   const now=new Date(),ws=weekStart(now);
   const weeks=[...Array(12)].map((_,i)=>{const s=new Date(ws);s.setDate(s.getDate()-7*(11-i));const e=new Date(s);e.setDate(e.getDate()+7);const ww=all.filter(([,w])=>{const d=new Date(w.start);return d>=s&&d<e});return{s,n:ww.length,v:ww.reduce((a,[,w])=>a+wVol(w),0)}});
   const maxV=Math.max(1,...weeks.map(w=>w.v)),avg=weeks.slice(0,11).reduce((a,w)=>a+w.v,0)/11;
@@ -1128,37 +1129,37 @@ function vProgress(){
   const H=idx(),names=Object.keys(H).sort((a,b)=>H[b].length-H[a].length||a.localeCompare(b));
   if(!PX||!H[PX])PX=names[0];
   const prs30=prEvents().filter(p=>now-new Date(p.date)<30*MS_DAY).length;
-  return ph("Progress")+`<div class="wrap">
+  return ph("التقدم")+`<div class="wrap">
   <div class="tiles">
-    <div class="card tile"><b>${d30.length}</b><span>workouts in 30 days</span></div>
-    <div class="card tile"><b>${prs30}</b><span>records in 30 days</span></div>
-    <div class="card tile"><b>${kshort(avg)}</b><span>kg average per week</span></div>
-    <div class="card tile"><b>${all.length}</b><span>workouts logged</span></div>
+    <div class="card tile"><b>${d30.length}</b><span>${AR("تمارين في 30 يومًا")}</span></div>
+    <div class="card tile"><b>${prs30}</b><span>${AR("أرقام قياسية في 30 يومًا")}</span></div>
+    <div class="card tile"><b>${kshort(avg)}</b><span>${AR("kg متوسط الأسبوع")}</span></div>
+    <div class="card tile"><b>${all.length}</b><span>${AR("إجمالي التمارين")}</span></div>
   </div>
-  <div class="card" style="margin-top:12px"><h3>Weekly volume</h3><span class="small mute">kg lifted per week, last 12 weeks</span>
+  <div class="card" style="margin-top:12px"><h3>${AR("الحجم الأسبوعي")}</h3><span class="small mute">${AR("kg المرفوعة أسبوعيًا، آخر 12 أسبوعًا")}</span>
     <div class="wk">${weeks.map((w,i)=>`<div class="${w.v?"":"z"} ${i===11?"cur":""}" style="height:${Math.max(2,w.v/maxV*100)}%" title="${kg(w.v)}"></div>`).join("")}</div>
     <div class="wkl">${weeks.map((w,i)=>`<span>${i%2===1?w.s.getDate()+"/"+(w.s.getMonth()+1):""}</span>`).join("")}</div></div>
-  ${mlist.length?`<div class="card" style="margin-top:12px"><h3>Sets per muscle</h3><span class="small mute">Last 30 days</span>${mlist.map(([m,n])=>`<div class="hb"><span>${esc(m)}</span><i style="width:${n/mmax*100}%"></i><b>${n}</b></div>`).join("")}</div>`:""}
-  <div class="sec"><h2>By exercise</h2></div>
+  ${mlist.length?`<div class="card" style="margin-top:12px"><h3>${AR("Sets لكل عضلة")}</h3><span class="small mute">${AR("آخر 30 يومًا")}</span>${mlist.map(([m,n])=>`<div class="hb"><span>${esc(m)}</span><i style="width:${n/mmax*100}%"></i><b>${n}</b></div>`).join("")}</div>`:""}
+  <div class="sec"><h2>${AR("حسب التمرين")}</h2></div>
   <select id="pex" aria-label="Exercise">${names.map(n=>`<option value="${esc(n)}" ${n===PX?"selected":""}>${esc(dnm(n))}</option>`).join("")}</select>
   <div id="pbody">${exProgress(PX)}</div></div>`;
 }
 function exProgress(name){
-  const ses=(idx()[name]||[]).slice().reverse();if(!ses.length)return`<p class="mute">No sessions yet.</p>`;
+  const ses=(idx()[name]||[]).slice().reverse();if(!ses.length)return`<p class="mute">${AR("لا توجد جلسات بعد.")}</p>`;
   const c=isCardio(name),rows=ses.map(s=>({d:s.date,...sstat(s.sets),sets:s.sets}));
   const best=k=>rows.reduce((m,r)=>r[k]>m[k]?r:m,rows[0]);
   const bE=best("be"),bW=best("bw"),bV=best("v"),bR=best("br");
-  const metrics=c?[["br","Longest (min)"],["bw","Farthest (km)"]]:[["e1rm","Est. 1RM"],["bw","Heaviest"],["v","Volume"],["br","Most reps"]];
+  const metrics=c?[["br",AR("الأطول (دقيقة)")],["bw",AR("الأبعد (km)")]]:[["e1rm","Est. 1RM"],["bw",AR("أثقل وزن")],["v",AR("الحجم")],["br",AR("أكثر reps")]];
   if(!metrics.some(m=>m[0]===PM))PM=metrics[0][0];
-  return`<div class="tiles" style="margin-top:12px">${c?"":`<div class="card tile"><b>${fw(Math.round(bE.be*10)/10)}</b><span>best est. 1RM kg · ${dfmt(bE.d)}</span></div>`}
-    <div class="card tile"><b>${fw(bW.bw)}</b><span>${c?"km":"heaviest kg"} · ${dfmt(bW.d)}</span></div>
-    ${c?"":`<div class="card tile"><b>${kshort(bV.v)}</b><span>best volume kg · ${dfmt(bV.d)}</span></div>`}
-    <div class="card tile"><b>${bR.br}</b><span>${c?"min":"most reps"} · ${dfmt(bR.d)}</span></div></div>
+  return`<div class="tiles" style="margin-top:12px">${c?"":`<div class="card tile"><b>${fw(Math.round(bE.be*10)/10)}</b><span>${AR(`أفضل est. 1RM (kg) · ${dfA(bE.d)}`)}</span></div>`}
+    <div class="card tile"><b>${fw(bW.bw)}</b><span>${AR(`${c?"km":"أثقل وزن (kg)"} · ${dfA(bW.d)}`)}</span></div>
+    ${c?"":`<div class="card tile"><b>${kshort(bV.v)}</b><span>${AR(`أعلى حجم (kg) · ${dfA(bV.d)}`)}</span></div>`}
+    <div class="card tile"><b>${bR.br}</b><span>${AR(`${c?"دقيقة":"أكثر reps"} · ${dfA(bR.d)}`)}</span></div></div>
   <div class="seg">${metrics.map(([k,l])=>`<button class="chip" data-act="pm" data-k="${k}" aria-pressed="${k===PM}">${l}</button>`).join("")}</div>
   <div class="card"><svg class="chart" id="pchart"></svg></div>
-  <div class="row" style="margin:14px 0 6px"><h3 class="sp">Sessions</h3><button class="btn sm" data-act="info" data-n="${esc(name)}">Exercise details</button></div>
-  <div class="scroll"><table class="t"><thead><tr><th>Date</th><th>Sets</th>${c?"":"<th>Best</th><th>1RM</th>"}</tr></thead><tbody>
-  ${rows.slice().reverse().map(r=>`<tr><td style="white-space:nowrap">${dfmt(r.d,{day:"numeric",month:"short"})}${r===bE&&!c?'<span class="pr">PR</span>':""}</td><td>${r.sets.map(s=>esc(fw(num(s.w))+"×"+(num(s.r)??""))).join(", ")}</td>${c?"":`<td style="white-space:nowrap">${esc(setStr(r.best))}</td><td>${fw(Math.round(r.be*10)/10)}</td>`}</tr>`).join("")}</tbody></table></div>`;
+  <div class="row" style="margin:14px 0 6px"><h3 class="sp">${AR("الجلسات")}</h3><button class="btn sm" data-act="info" data-n="${esc(name)}">${AR("تفاصيل التمرين")}</button></div>
+  <div class="scroll"><table class="t"><thead><tr><th>${AR("التاريخ")}</th><th>Sets</th>${c?"":`<th>${AR("الأفضل")}</th><th>1RM</th>`}</tr></thead><tbody>
+  ${rows.slice().reverse().map(r=>`<tr><td style="white-space:nowrap">${AR(dfA(r.d,{day:"numeric",month:"short"}))}${r===bE&&!c?'<span class="pr">PR</span>':""}</td><td>${r.sets.map(s=>esc(fw(num(s.w))+"×"+(num(s.r)??""))).join(", ")}</td>${c?"":`<td style="white-space:nowrap">${esc(setStr(r.best))}</td><td>${fw(Math.round(r.be*10)/10)}</td>`}</tr>`).join("")}</tbody></table></div>`;
 }
 function drawCharts(sel="#pchart",nm=PX,mt=PM){
   const svg=document.querySelector(sel);if(!svg)return;
@@ -1176,7 +1177,7 @@ function drawCharts(sel="#pchart",nm=PX,mt=PM){
     svg.setAttribute("viewBox",`0 0 ${W} ${Hh}`);
     svg.innerHTML=`<defs><linearGradient id="ga" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ff5a1f" stop-opacity=".28"/><stop offset="1" stop-color="#ff5a1f" stop-opacity="0"/></linearGradient></defs>`
       +[y0,(y0+y1)/2,y1].map(t=>`<line x1="${pl}" x2="${W-pr}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--line)"/><text x="${pl-6}" y="${Y(t)+4}" text-anchor="end">${Math.round(t)}</text>`).join("")
-      +xt.map(t=>`<text x="${X(t)}" y="${Hh-6}" text-anchor="middle">${new Date(t).toLocaleDateString("en-GB",{day:"numeric",month:"short"})}</text>`).join("")
+      +xt.map(t=>`<text x="${X(t)}" y="${Hh-6}" text-anchor="middle">${new Date(t).toLocaleDateString("ar-u-nu-latn",{day:"numeric",month:"short"})}</text>`).join("")
       +`<path d="${area}" fill="url(#ga)"/><path d="${path}" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linejoin="round"/>`
       +pts.map(p=>`<circle cx="${X(+p.d)}" cy="${Y(p.y)}" r="3" fill="var(--card)" stroke="var(--acc)" stroke-width="2"/>`).join("")
       +`<text x="${Math.min(X(+last.d),W-pr-2)}" y="${Math.max(12,Y(last.y)-10)}" text-anchor="end" style="fill:var(--ink);font-weight:700;font-size:13px">${fw(Math.round(last.y*10)/10)}</text>`;
@@ -2099,7 +2100,7 @@ function exDetail(name,tab){
     const rows=ses.map(s=>({d:s.date,...sstat(s.sets),sets:s.sets}));const best=k=>rows.reduce((m,r)=>r[k]>m[k]?r:m,rows[0]);
     const bE=best("be"),bW=best("bw"),bV=best("v"),bR=best("br");
     const rm={};for(const s of ses)for(const t of s.sets){const w=num(t.w)||0,r=num(t.r)||0;for(let k=1;k<=Math.min(r,15);k++)if(!rm[k]||w>rm[k].w)rm[k]={w,d:s.date}}
-    return`<div class="tiles">${c?"":`<div class="card tile"><b>${fw(Math.round(bE.be*10)/10)}</b><span>est. 1RM kg · ${dfmt(bE.d)}</span></div>`}<div class="card tile"><b>${fw(bW.bw)}</b><span>${c?"km":"heaviest kg"} · ${dfmt(bW.d)}</span></div>${c?"":`<div class="card tile"><b>${kshort(bV.v)}</b><span>best volume kg · ${dfmt(bV.d)}</span></div>`}<div class="card tile"><b>${bR.br}</b><span>${c?"min":"most reps"} · ${dfmt(bR.d)}</span></div></div>
+    return`<div class="tiles">${c?"":`<div class="card tile"><b>${fw(Math.round(bE.be*10)/10)}</b><span>est. 1RM kg · ${dfmt(bE.d)}</span></div>`}<div class="card tile"><b>${fw(bW.bw)}</b><span>${AR(`${c?"km":"أثقل وزن (kg)"} · ${dfA(bW.d)}`)}</span></div>${c?"":`<div class="card tile"><b>${kshort(bV.v)}</b><span>${AR(`أعلى حجم (kg) · ${dfA(bV.d)}`)}</span></div>`}<div class="card tile"><b>${bR.br}</b><span>${AR(`${c?"دقيقة":"أكثر reps"} · ${dfA(bR.d)}`)}</span></div></div>
     ${c?"":`<h3 class="pgsec">Best weight by reps</h3><div class="card" style="padding:6px 14px"><table class="t"><thead><tr><th>Reps</th><th>Best kg</th><th>Date</th></tr></thead><tbody>${Object.entries(rm).map(([k,v])=>`<tr><td>${k}</td><td><b>${fw(v.w)}</b></td><td class="mute">${dfmt(v.d)}</td></tr>`).join("")}</tbody></table></div>`}`};
   const show=t=>{tab=t;el.querySelectorAll("[data-tab]").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t));const b=el.querySelector("#pgb");b.innerHTML=t==="about"?about():t==="history"?history():t==="progress"?progress():records();if(t==="progress")drawCharts("#xchart",name,met);el.scrollTop=0};
   el.addEventListener("click",e=>{const t=e.target.closest("[data-tab]");if(t)return show(t.dataset.tab);const m=e.target.closest("[data-met]");if(m){met=m.dataset.met;show("progress")}if(e.target.closest("[data-act=alt-more]")){el.querySelectorAll(".altr[hidden]").forEach(r=>r.hidden=false);e.target.closest("[data-act=alt-more]").remove();return}for(const [a,id] of [["goto-how","#howto"],["goto-grip","#grip"]])if(e.target.closest(`[data-act=${a}]`)){const d=el.querySelector(id);if(d){d.open=!d.open;if(d.open)d.scrollIntoView({behavior:"smooth",block:"start"})}}const sd=e.target.closest("[data-side]");if(sd){setSide(name,sd.dataset.side);const y=el.scrollTop;show("about");el.querySelector("#side")?.setAttribute("open","");el.scrollTop=y;try{softRender()}catch(_){}}const gp=e.target.closest("[data-grip]");if(gp){setGrip(name,gp.dataset.grip);const y=el.scrollTop;show("about");el.querySelector("#grip")?.setAttribute("open","");el.scrollTop=y;try{softRender()}catch(_){}}});
@@ -2355,15 +2356,15 @@ function picker(onDone,{single}={}){
 function routineView(id){
   const r=S.routines[id];if(!r)return;
   const last=lastOfRoutine(id,r),ex=r.exercises||[],tot=ex.reduce((n,e)=>n+(e.sets||[]).length,0);
-  const el=sheet(head(esc(r.title),`<button class="btn sm" data-act="r-edit2" data-id="${esc(id)}">Edit</button>`)+`<div class="rv">
+  const el=sheet(head(esc(r.title),`<button class="btn sm" data-act="r-edit2" data-id="${esc(id)}">${AR("تعديل")}</button>`)+`<div class="rv">
   <div style="height:6px;border-radius:99px;background:${esc(r.color||"#ff5a1f")};margin-bottom:12px"></div>
-  <p class="mute" style="margin:0 0 6px">${ex.length} exercises · ${tot} sets · about ${estMin(r)} min${last?" · last done "+ago(last.start):""}</p>
+  <p class="mute" style="margin:0 0 6px">${AR(`${nExA(ex.length)} · ${tot} sets · نحو ${estMin(r)} دقيقة${last?" · آخر مرة "+agoA(last.start):""}`)}</p>
   ${ex.map((e,i)=>{const inf=exInfo(e.name),prev=prevSets(e.name),c=isCardio(e.name);return`${ssHead(e,i,ex)}<div class="card ex fx${e.ss?" ss":""}"${e.ss?` style="--ssc:${ssCol(e.ss)}"`:""}><div class="exh"><button class="thumb" data-act="info" data-n="${esc(e.name)}" aria-label="Exercise details">${thumb(e.name)}</button>
-    <button class="nm" data-fold aria-expanded="false"><span style="font-size:12px;font-weight:700;color:var(--acc2)">${i+1}</span><b>${esc(dnm(e.name))}${nb(e.name)}</b><span class="meta">${esc(inf.m)} · ${esc(inf.e)}${gripTag(e.name)} · rest ${(e.rest??S.settings.rest)?clk(e.rest??S.settings.rest):"off"}</span></button><button class="btn sm" data-act="r-repl" data-id="${esc(id)}" data-i="${i}" style="flex:none">Replace</button></div>
+    <button class="nm" data-fold aria-expanded="false"><span style="font-size:12px;font-weight:700;color:var(--acc2)">${i+1}</span><b>${esc(dnm(e.name))}${nb(e.name)}</b><span class="meta">${esc(inf.m)} · ${esc(inf.e)}${gripTag(e.name)} · Rest ${(e.rest??S.settings.rest)?clk(e.rest??S.settings.rest):AR("متوقفة")}</span></button><button class="btn sm" data-act="r-repl" data-id="${esc(id)}" data-i="${i}" style="flex:none">${AR("استبدال")}</button></div>
     <div class="fb">${e.note?`<p class="note">${esc(e.note)}</p>`:""}
-    <table class="t"><thead><tr><th>Set</th><th>${c?"km":"Target kg"}</th><th>${c?"min":"Reps"}</th><th>Last time</th></tr></thead><tbody>
-    ${(e.sets||[]).map((s,j)=>`<tr><td${s.t==="d"?' class="dr"':""}><b>${setLab(e.sets,j)}</b></td><td>${s.w!=null&&s.w!==""?fw(num(s.w)):"–"}</td><td>${s.lo?s.lo+"–"+s.hi:(s.r??"–")}</td><td class="mute">${prev[j]?esc(fw(num(prev[j].w))+" × "+(num(prev[j].r)??"")):"–"}</td></tr>`).join("")}</tbody></table></div></div>`}).join("")||'<div class="empty">No exercises yet. Tap Edit to add some.</div>'}
-  <div class="row" style="margin-top:16px"><button class="btn big p" data-act="r-start" data-id="${esc(id)}">Start this workout</button></div></div>`,{full:true});
+    <table class="t"><thead><tr><th>Set</th><th>${c?"km":AR("kg المستهدف")}</th><th>${c?AR("دقيقة"):"Reps"}</th><th>${AR("آخر مرة")}</th></tr></thead><tbody>
+    ${(e.sets||[]).map((s,j)=>`<tr><td${s.t==="d"?' class="dr"':""}><b>${setLab(e.sets,j)}</b></td><td>${s.w!=null&&s.w!==""?fw(num(s.w)):"–"}</td><td>${s.lo?s.lo+"–"+s.hi:(s.r??"–")}</td><td class="mute">${prev[j]?esc(fw(num(prev[j].w))+" × "+(num(prev[j].r)??"")):"–"}</td></tr>`).join("")}</tbody></table></div></div>`}).join("")||`<div class="empty">${AR("لا توجد تمارين بعد. اضغط «تعديل» لإضافتها.")}</div>`}
+  <div class="row" style="margin-top:16px"><button class="btn big p" data-act="r-start" data-id="${esc(id)}">${AR("ابدأ هذا التمرين")}</button></div></div>`,{full:true});
   el.dataset.rv=id;
 }
 
@@ -2383,18 +2384,18 @@ function routineEditor(id){
   const isNew=!id;id=id||uid();
   const r=clone(S.routines[id]||{title:"",color:COLORS[Object.keys(S.routines).length%COLORS.length],order:Object.keys(S.routines).length,exercises:[]});
   const opn=new WeakSet();
-  const el=sheet(head(isNew?"New routine":"Edit routine",`<button class="btn p sm" id="rsave">Save</button>`)+`<div id="rbody"></div>`,{full:true});
-  const draw=()=>{el.querySelector("#rbody").innerHTML=`<label class="lbl" for="rt">Name</label><input id="rt" value="${esc(r.title)}" placeholder="e.g. Push day">
-    <span class="lbl">Colour</span><div class="swatches">${COLORS.map(c=>`<button data-col="${c}" style="background:${c}" aria-pressed="${r.color===c}" aria-label="Colour ${c}"></button>`).join("")}</div>
-    <span class="lbl">Exercises</span>
-    ${r.exercises.map((e,i)=>`<div class="rex" data-sw="click" data-swc="[data-r=del]" data-swl="${esc(dnm(e.name))}" data-i="${i}"><div class="row" style="flex-wrap:nowrap"><span class="drag" data-r="drag" aria-label="Drag to reorder" title="Drag to reorder">⠿</span><span class="mini">${thumb(e.name)}</span><span class="sp rtog" data-r="tog" role="button" aria-expanded="${opn.has(e)}"><b>${esc(dnm(e.name))}${nb(e.name)}</b><span class="small mute">${e.sets.length} set${e.sets.length==1?"":"s"}${e.sets[0]&&e.sets[0].w!=null&&e.sets[0].w!==""?` · ${esc(e.sets[0].w)} kg`:""} <span class="chev">${opn.has(e)?"▲":"▼"}</span></span></span>
+  const el=sheet(head(isNew?"روتين جديد":"تعديل الروتين",`<button class="btn p sm" id="rsave">${AR("حفظ")}</button>`)+`<div id="rbody"></div>`,{full:true});
+  const draw=()=>{el.querySelector("#rbody").innerHTML=`<label class="lbl" for="rt">${AR("الاسم")}</label><input id="rt" dir="auto" value="${esc(r.title)}" placeholder="D1 · Push">
+    <span class="lbl">${AR("اللون")}</span><div class="swatches">${COLORS.map(c=>`<button data-col="${c}" style="background:${c}" aria-pressed="${r.color===c}" aria-label="Colour ${c}"></button>`).join("")}</div>
+    <span class="lbl">${AR("التمارين")}</span>
+    ${r.exercises.map((e,i)=>`<div class="rex" data-sw="click" data-swc="[data-r=del]" data-swl="${esc(dnm(e.name))}" data-i="${i}"><div class="row" style="flex-wrap:nowrap"><span class="drag" data-r="drag" aria-label="Drag to reorder" title="Drag to reorder">⠿</span><span class="mini">${thumb(e.name)}</span><span class="sp rtog" data-r="tog" role="button" aria-expanded="${opn.has(e)}"><b>${esc(dnm(e.name))}${nb(e.name)}</b><span class="small mute">${e.sets.length} sets${e.sets[0]&&e.sets[0].w!=null&&e.sets[0].w!==""?` · ${esc(e.sets[0].w)} kg`:""} <span class="chev">${opn.has(e)?"▲":"▼"}</span></span></span>
       <button class="iconbtn" data-r="del" aria-label="Remove">${IC.close}</button></div>
-      ${opn.has(e)?`<div class="rxb"><div class="row small mute" style="margin-top:8px;align-items:center"><label for="rr${i}">Rest</label><select id="rr${i}" data-r="rest" style="width:auto">${[0,30,45,60,75,90,120,150,180,240,300].map(s=>`<option value="${s}" ${(e.rest??S.settings.rest)===s?"selected":""}>${s?clk(s):"Off"}</option>`).join("")}</select><button class="btn sm replb" data-r="repl">⇄ Replace</button></div>
-      <div class="rset small mute" style="margin-top:10px"><span></span><span>Set</span><span>Target kg</span><span>Reps (10 or 8-12)</span><span></span></div>
+      ${opn.has(e)?`<div class="rxb"><div class="row small mute" style="margin-top:8px;align-items:center"><label for="rr${i}">Rest</label><select id="rr${i}" data-r="rest" style="width:auto">${[0,30,45,60,75,90,120,150,180,240,300].map(s=>`<option value="${s}" ${(e.rest??S.settings.rest)===s?"selected":""}>${s?clk(s):"إيقاف"}</option>`).join("")}</select><button class="btn sm replb" data-r="repl">⇄ ${AR("استبدال")}</button></div>
+      <div class="rset small mute" style="margin-top:10px"><span></span><span>Set</span><span>${AR("kg المستهدف")}</span><span>Reps <bdi dir="ltr">(10 / 8-12)</bdi></span><span></span></div>
       ${e.sets.map((s,j)=>`<div class="rset" data-sw="click" data-swc="[data-r=sdel]" data-swl="Set ${j+1}" data-j="${j}"><span class="sdrag" aria-label="Drag to reorder set">⠿</span><b>${j+1}</b><input inputmode="decimal" data-r="w" value="${esc(s.w??"")}" aria-label="Target kg"><input data-r="reps" value="${esc(s.lo?s.lo+"-"+s.hi:s.r??"")}" aria-label="Reps"><button class="iconbtn" data-r="sdel" aria-label="Remove set">${IC.close}</button></div>`).join("")}
       <button class="btn sm" data-r="sadd" style="margin-top:8px">+ Set</button></div>`:""}</div>`).join("")}
-    <button class="btn big p" data-r="add">+ Add exercises</button>
-    ${isNew?"":`<button class="btn big danger" data-r="rdel" style="margin-top:12px">Delete routine</button>`}`};
+    <button class="btn big p" data-r="add">+ ${AR("إضافة تمارين")}</button>
+    ${isNew?"":`<button class="btn big danger" data-r="rdel" style="margin-top:12px">${AR("حذف الروتين")}</button>`}`};
   el.addEventListener("input",e=>{const t=e.target;if(t.id==="rt")r.title=t.value;const box=t.closest(".rex");if(!box)return;const ex=r.exercises[box.dataset.i];
     if(t.dataset.r==="w")ex.sets[t.closest(".rset").dataset.j].w=num(t.value);
     if(t.dataset.r==="reps"){const s=ex.sets[t.closest(".rset").dataset.j],m=t.value.match(/^\s*(\d+)\s*[-–]\s*(\d+)\s*$/);if(m){s.lo=+m[1];s.hi=+m[2];delete s.r}else{s.r=num(t.value);delete s.lo;delete s.hi}}});
@@ -2416,15 +2417,15 @@ function routineEditor(id){
     if(a==="del"){r.exercises.splice(i,1);ssTidy(r.exercises)}
     if(a==="sadd"){const ex=r.exercises[i];ex.sets.push({...(ex.sets.at(-1)||{})})}
     if(a==="sdel"){const ex=r.exercises[i];if(ex.sets.length>1)ex.sets.splice(+b.closest(".rset").dataset.j,1)}
-    if(a==="rdel"){if(b.dataset.sure){delete S.routines[id];put("routines/"+id,null);closeSheet();toast("Routine deleted");render();return}b.dataset.sure=1;b.textContent="Tap again to delete";return}
+    if(a==="rdel"){if(b.dataset.sure){delete S.routines[id];put("routines/"+id,null);closeSheet();toast("تم حذف الروتين");render();return}b.dataset.sure=1;b.textContent="اضغط مرة أخرى للحذف";return}
     if(a!=="rest")draw();});
-  el.querySelector("#rsave").onclick=()=>{r.title=r.title.trim()||"My routine";S.routines[id]=r;put("routines/"+id,clone(r));closeSheet();toast("Routine saved");render()};
+  el.querySelector("#rsave").onclick=()=>{r.title=r.title.trim()||"روتيني";S.routines[id]=r;put("routines/"+id,clone(r));closeSheet();toast("تم حفظ الروتين");render()};
   draw();
 }
 
 /* ---------- tools ---------- */
 function rtName(){
-  const el=sheet(head("Section name",`<button class="btn p sm" id="rtsave">Save</button>`)+`<label class="lbl" for="rtn">Name for your routines</label><input id="rtn" maxlength="40" value="${esc(S.settings.rtitle||"")}" placeholder="My routines"><p class="small mute" style="margin-top:8px">Shown on the Train tab above your routines. Leave empty for "My routines".</p>`);
+  const el=sheet(head("اسم القسم",`<button class="btn p sm" id="rtsave">${AR("حفظ")}</button>`)+`<label class="lbl" for="rtn">${AR("اسم مجموعة روتيناتك")}</label><input id="rtn" dir="auto" maxlength="40" value="${esc(S.settings.rtitle||"")}" placeholder="روتيناتي"><p class="small mute" dir="rtl" style="margin-top:8px">يظهر في صفحة التدريب فوق روتيناتك. اتركه فارغًا ليظهر «روتيناتي».</p>`);
   const inp=el.querySelector("#rtn");setTimeout(()=>inp.focus(),50);
   const save=()=>{S.settings.rtitle=inp.value.trim();put("meta/settings",clone(S.settings));closeSheet();render()};
   el.querySelector("#rtsave").onclick=save;inp.addEventListener("keydown",e=>{if(e.key==="Enter")save()});
@@ -2607,7 +2608,7 @@ document.addEventListener("click",e=>{
   case"tskip":stopTimer();break;
   case"wopen":wDetail(b.dataset.id);break;
   case"repeat":{const w=S.workouts[b.dataset.id];closeSheet();startWorkout(w.title,w.exercises.map(e=>({name:e.name,rest:e.rest??null,...(e.ss?{ss:e.ss}:{}),sets:e.sets.map(s=>newSet({tw:num(s.w),tr:num(s.r),t:s.t}))})),w.routineId);break}
-  case"wdel":if(b.dataset.sure){delete S.workouts[b.dataset.id];IDX=null;put("workouts/"+b.dataset.id,null);closeSheet();render();toast("Workout deleted")}else{b.dataset.sure=1;b.textContent="Tap again to delete"}break;
+  case"wdel":if(b.dataset.sure){delete S.workouts[b.dataset.id];IDX=null;put("workouts/"+b.dataset.id,null);closeSheet();render();toast("تم حذف التمرين")}else{b.dataset.sure=1;b.textContent="اضغط مرة أخرى للحذف"}break;
   case"calp":calM.setMonth(calM.getMonth()-1);render();break;
   case"caln":calM.setMonth(calM.getMonth()+1);render();break;
   case"pm":PM=b.dataset.k;$("#pbody").innerHTML=exProgress(PX);drawCharts();break;
