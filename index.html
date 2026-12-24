@@ -394,6 +394,9 @@ h2 .bdg{font-size:13px}
 .lhead #atitle{order:10;flex:1 0 100%;min-width:0;padding:0 0 8px;font:700 24px/1.15 "Barlow Condensed",sans-serif;background:none;border:0;color:inherit;resize:none;overflow:hidden;field-sizing:content;min-height:0;border-radius:0;width:100%;white-space:pre-wrap;overflow-wrap:anywhere;display:block}
 .lhead #atitle:focus{outline:none}
 .lhead .wrap>[data-act=focus]{margin-inline-start:auto}
+.rest .sp{flex:1;min-width:60px}.rest .box{gap:8px}.rest svg.rg{width:54px;height:54px}.rest .btn{padding:0 9px}
+#rest.pz .t{color:var(--acc);animation:pzb 1.4s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){#rest.pz .t{animation:none}}
 </style>
 </head>
 <body>
@@ -473,8 +476,8 @@ function put(path,data){
   Q[path]=(Q[path]||Promise.resolve()).then(run,run);
 }
 const aEl=a=>Math.max(0,Date.now()-a.start-(a.pms||0)-(a.pat?Date.now()-a.pat:0));
-function pauseW(){const a=S.active;if(!a||a.pat)return;a.pat=Date.now();if(S.timer){a.tleft=Math.max(0,S.timer.end-Date.now());stopTimer()}saveActive();if(view==="workout")render();toast("Workout paused")}
-function resumeW(){const a=S.active;if(!a||!a.pat)return;a.pms=(a.pms||0)+(Date.now()-a.pat);delete a.pat;const tl=a.tleft;delete a.tleft;saveActive();if(view==="workout")render();if(tl>1000)startTimer(Math.round(tl/1000));toast("Workout resumed")}
+function pauseW(){const a=S.active;if(!a||a.pat)return;a.pat=Date.now();if(S.timer&&S.timer.pl==null&&!S.timer.fired){S.timer.pl=Math.max(0,S.timer.end-Date.now());beepNodes.forEach(o=>{try{o.stop()}catch(e){}});beepNodes=[]}saveActive();tick();if(view==="workout")render();toast("Workout paused")}
+function resumeW(){const a=S.active;if(!a||!a.pat)return;a.pms=(a.pms||0)+(Date.now()-a.pat);delete a.pat;delete a.tleft;const t=S.timer;if(t&&t.pl!=null){t.end=Date.now()+t.pl;delete t.pl;schedBeep(t.pl===0?0:(t.end-Date.now())/1000);$("#tnext").textContent=nextUp()}saveActive();if(view==="workout")render();tick();toast("Workout resumed")}
 let actT;function saveActive(){if(S.active)S.active.upd=Date.now();saveLocal();clearTimeout(actT);actT=setTimeout(()=>put("meta/active",S.active?clone(S.active):null),700)}
 
 /* ---------- data helpers ---------- */
@@ -867,12 +870,12 @@ function schedBeep(sec){
   for(const [dt,f] of [[0,880],[.25,880],[.5,1320]]){const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;g.gain.setValueAtTime(0,t0+dt);g.gain.linearRampToValueAtTime(.35,t0+dt+.02);g.gain.linearRampToValueAtTime(0,t0+dt+.2);o.connect(g).connect(actx.destination);o.start(t0+dt);o.stop(t0+dt+.22);beepNodes.push(o)}
 }
 function nextUp(){const a=S.active;if(!a)return"";for(const ex of a.exercises){const j=ex.sets.findIndex(s=>!s.done);if(j>=0){const s=ex.sets[j],p=prevSets(ex.name)[j];const w=s.w||phW(s,p),r=s.r||phR(s,p);return`Next: ${dnm(ex.name)}${w?" · "+w+" kg":""}${r?" × "+r:""}`}}return"All sets done. Tap Finish when ready."}
-function startTimer(sec){if(!sec)return;if(S.active&&S.active.pat)return;audio();S.timer={end:Date.now()+sec*1000,total:sec,fired:false};schedBeep(sec);$("#tnext").textContent=nextUp();tick()}
+function startTimer(sec){if(!sec)return;if(S.active&&S.active.pat)resumeW();audio();S.timer={end:Date.now()+sec*1000,total:sec,fired:false};schedBeep(sec);$("#tnext").textContent=nextUp();tick()}
 function stopTimer(){S.timer=null;beepNodes.forEach(o=>{try{o.stop()}catch(e){}});beepNodes=[];$("#rest").classList.remove("on")}
 function tick(){
   const t=S.timer;
-  if(t){const left=(t.end-Date.now())/1000;$("#rest").classList.add("on");$("#tt").textContent=clk(Math.ceil(left));$("#rgc").setAttribute("stroke-dashoffset",169.6*(1-Math.max(0,Math.min(1,left/t.total))));
-    if(left<=0&&!t.fired){t.fired=true;$("#tt").textContent="Go!";if(S.settings.vib!==false)try{navigator.vibrate&&navigator.vibrate([250,120,250])}catch(e){}setTimeout(()=>{if(S.timer===t)stopTimer()},2000)}}
+  if(t){const pz=t.pl!=null,left=(pz?t.pl:t.end-Date.now())/1000;$("#rest").classList.add("on");$("#rest").classList.toggle("pz",pz);if(pz)$("#tnext").textContent="⏸ Paused";$("#tt").textContent=clk(Math.ceil(left));$("#rgc").setAttribute("stroke-dashoffset",169.6*(1-Math.max(0,Math.min(1,left/t.total))));
+    if(!pz&&left<=0&&!t.fired){t.fired=true;$("#tt").textContent="Go!";if(S.settings.vib!==false)try{navigator.vibrate&&navigator.vibrate([250,120,250])}catch(e){}setTimeout(()=>{if(S.timer===t)stopTimer()},2000)}}
   if(S.active){const s=clk(aEl(S.active)/1000);const e=$("#elapsed");if(e)e.textContent=s;const d=$("#wsd");if(d)d.textContent=s;const r=$("#rclock");if(r)r.textContent=s}
 }
 setInterval(tick,250);
@@ -2433,8 +2436,8 @@ document.addEventListener("click",e=>{
   case"save-workout":saveWorkout();break;
   case"discard":if(b.dataset.sure){const back=S.active&&S.active.from||"#home";S.active=null;stopTimer();saveActive();while(sheets.length)closeSheet(1);nav(back);if("#"+view===back)render();toast("Workout discarded")}else{b.dataset.sure=1;b.textContent="Tap again to discard"}break;
   case"discard-now":{const back=S.active&&S.active.from||"#home";while(sheets.length)closeSheet(1);S.active=null;stopTimer();saveActive();nav(back);if("#"+view===back)render();break}
-  case"t-15":if(S.timer){S.timer.end-=15e3;S.timer.total=Math.max(1,S.timer.total-15);schedBeep((S.timer.end-Date.now())/1000);tick()}break;
-  case"t+15":if(S.timer){S.timer.end+=15e3;S.timer.total+=15;S.timer.fired=false;schedBeep((S.timer.end-Date.now())/1000);tick()}break;
+  case"t-15":if(S.timer&&S.timer.pl!=null){S.timer.pl=Math.max(0,S.timer.pl-15e3);S.timer.total=Math.max(1,S.timer.total-15);tick()}else if(S.timer){S.timer.end-=15e3;S.timer.total=Math.max(1,S.timer.total-15);schedBeep((S.timer.end-Date.now())/1000);tick()}break;
+  case"t+15":if(S.timer&&S.timer.pl!=null){S.timer.pl+=15e3;S.timer.total+=15;tick()}else if(S.timer){S.timer.end+=15e3;S.timer.total+=15;S.timer.fired=false;schedBeep((S.timer.end-Date.now())/1000);tick()}break;
   case"tskip":stopTimer();break;
   case"wopen":wDetail(b.dataset.id);break;
   case"repeat":{const w=S.workouts[b.dataset.id];closeSheet();startWorkout(w.title,w.exercises.map(e=>({name:e.name,rest:e.rest??null,...(e.ss?{ss:e.ss}:{}),sets:e.sets.map(s=>newSet({tw:num(s.w),tr:num(s.r),t:s.t}))})),w.routineId);break}
