@@ -383,6 +383,13 @@ h2 .bdg{font-size:13px}
 .aic>svg,.aic>img,.aic>.spr,.aic>.lv{width:100%;height:100%;display:block}
 .aic img{object-fit:cover}
 .fbtn small{font-size:11.5px}
+.pzbtn{display:block;margin:6px auto 0;padding:5px 12px;border-radius:99px;border:1.5px solid var(--line);background:none;color:var(--ink);font:600 13px Inter,sans-serif}.pzbtn.on{background:var(--acc);border-color:var(--acc);color:#fff}
+#wsd.paused{animation:pzb 1.4s ease-in-out infinite}
+.clock.paused{color:var(--acc);animation:pzb 1.4s ease-in-out infinite}
+@keyframes pzb{50%{opacity:.35}}
+.pzb{display:flex;flex-direction:column;gap:12px;border:1.5px solid var(--acc);margin-bottom:12px}
+.pzb>div{display:flex;flex-direction:column;gap:4px}
+@media (prefers-reduced-motion:reduce){.clock.paused,#wsd.paused{animation:none}}
 </style>
 </head>
 <body>
@@ -461,6 +468,9 @@ function put(path,data){
   const run=()=>(data===null?db.doc(path).delete():db.doc(path).set(data)).catch(e=>{console.warn(e);if(e&&e.code==="quota_exceeded")toast("Storage is full, could not save");else if(e&&e.code==="invalid_argument")toast("Only the owner can save changes")});
   Q[path]=(Q[path]||Promise.resolve()).then(run,run);
 }
+const aEl=a=>Math.max(0,Date.now()-a.start-(a.pms||0)-(a.pat?Date.now()-a.pat:0));
+function pauseW(){const a=S.active;if(!a||a.pat)return;a.pat=Date.now();if(S.timer){a.tleft=Math.max(0,S.timer.end-Date.now());stopTimer()}saveActive();if(view==="workout")render();toast("Workout paused")}
+function resumeW(){const a=S.active;if(!a||!a.pat)return;a.pms=(a.pms||0)+(Date.now()-a.pat);delete a.pat;const tl=a.tleft;delete a.tleft;saveActive();if(view==="workout")render();if(tl>1000)startTimer(Math.round(tl/1000));toast("Workout resumed")}
 let actT;function saveActive(){if(S.active)S.active.upd=Date.now();saveLocal();clearTimeout(actT);actT=setTimeout(()=>put("meta/active",S.active?clone(S.active):null),700)}
 
 /* ---------- data helpers ---------- */
@@ -708,7 +718,7 @@ function vHome(){
   const nx=nextRoutine();const rec=recovery();const prs=prEvents().filter(p=>now-new Date(p.date)<30*MS_DAY).slice(0,4);
   let hero;
   if(S.active){const a=S.active,tot=a.exercises.reduce((n,e)=>n+e.sets.length,0),dn=a.exercises.reduce((n,e)=>n+e.sets.filter(s=>s.done).length,0);
-    hero=`<div class="card next" style="--c:var(--acc)"><div class="band"></div><div class="glow"></div><div class="in"><div class="eyebrow">Workout in progress</div><h2>${esc(a.title)}</h2><div class="meta">${dn} of ${tot} sets done · started ${tfmt(new Date(a.start).toISOString())}</div><div style="margin-top:18px"><button class="btn big p" data-act="resume">Resume workout</button></div></div></div>`}
+    hero=`<div class="card next" style="--c:var(--acc)"><div class="band"></div><div class="glow"></div><div class="in"><div class="eyebrow">${a.pat?"⏸ Workout paused":"Workout in progress"}</div><h2>${esc(a.title)}</h2><div class="meta">${dn} of ${tot} sets done · started ${tfmt(new Date(a.start).toISOString())}</div><div style="margin-top:18px"><button class="btn big p" data-act="resume">Resume workout</button></div></div></div>`}
   else if(nx){const [id,r]=nx,lw2=lastOfRoutine(id,r);
     hero=`<div class="card next" style="--c:${esc(r.color||"#ff5a1f")}"><div class="band"></div><div class="glow"></div><div class="in"><div class="eyebrow">Up next in your program</div><h2>${esc(r.title)}</h2>
     <div class="meta">${(r.exercises||[]).length} exercises · about ${estMin(r)} min${lw2?" · last done "+ago(lw2.start):""}</div>
@@ -772,8 +782,8 @@ function vTrain(){
 /* ---------- logger ---------- */
 function vLogger(){
   const a=S.active;
-  return`<div class="lhead"><div class="wrap"><button class="iconbtn" data-act="go-home" aria-label="Minimise workout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button><input id="atitle" value="${esc(a.title)}" aria-label="Workout name"><button class="iconbtn" data-act="focus" aria-label="Focus mode" title="Focus mode" style="${S.settings.focus?"color:var(--acc)":""}">${S.settings.focus?"◉":"◎"}</button><span class="clock" id="elapsed">${clk((Date.now()-a.start)/1000)}</span><button class="btn p sm" data-act="finish">Finish</button></div><div class="prog"><i id="aprog" style="width:${aProg()*100}%"></i></div></div>
-  <div class="wrap${S.settings.focus?" focusm":""}" id="logger">${S.settings.focus&&a.exercises.length?(()=>{const A=a.exercises;if(!A.some(e=>e.o)){const k=Math.max(0,A.findIndex(e=>e.sets.some(s=>!s.done)));A[k].o=true}const c=A.findIndex(e=>e.o);return`<div class="fnav"><button class="btn" data-act="fnav" data-d="-1" ${c<=0?"disabled":""}>‹ Prev</button><b>${c+1} / ${A.length}</b><button class="btn" data-act="fnav" data-d="1" ${c>=A.length-1?"disabled":""}>Next ›</button></div>`})():""}${a.exercises.length?`<div class="card wst"><div><span>Duration</span><b id="wsd" class="acc">${clk((Date.now()-a.start)/1000)}</b></div><div><span>Volume</span><b id="wsv">${kg(aVol())}</b></div><div><span>Sets</span><b id="wss">${aSets()}</b></div></div>`:""}${a.exercises.map((ex,i)=>exCard(ex,i)).join("")||'<div class="empty">Add your first exercise to begin.</div>'}
+  return`<div class="lhead"><div class="wrap"><button class="iconbtn" data-act="go-home" aria-label="Minimise workout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button><input id="atitle" value="${esc(a.title)}" aria-label="Workout name"><button class="iconbtn" data-act="focus" aria-label="Focus mode" title="Focus mode" style="${S.settings.focus?"color:var(--acc)":""}">${S.settings.focus?"◉":"◎"}</button><span class="clock${a.pat?" paused":""}" id="elapsed">${clk(aEl(a)/1000)}</span><button class="btn p sm" data-act="finish">Finish</button></div><div class="prog"><i id="aprog" style="width:${aProg()*100}%"></i></div></div>
+  <div class="wrap${S.settings.focus?" focusm":""}" id="logger">${a.pat?`<div class="card pzb"><div><b>⏸ Workout paused</b><span class="small mute">The clock is stopped. Take your time and come back when you are ready.</span></div><button class="btn big p" data-act="wresume">▶ Resume workout</button></div>`:""}${S.settings.focus&&a.exercises.length?(()=>{const A=a.exercises;if(!A.some(e=>e.o)){const k=Math.max(0,A.findIndex(e=>e.sets.some(s=>!s.done)));A[k].o=true}const c=A.findIndex(e=>e.o);return`<div class="fnav"><button class="btn" data-act="fnav" data-d="-1" ${c<=0?"disabled":""}>‹ Prev</button><b>${c+1} / ${A.length}</b><button class="btn" data-act="fnav" data-d="1" ${c>=A.length-1?"disabled":""}>Next ›</button></div>`})():""}${a.exercises.length?`<div class="card wst"><div><span>Duration</span><b id="wsd" class="acc${a.pat?" paused":""}">${clk(aEl(a)/1000)}</b><button class="pzbtn${a.pat?" on":""}" data-act="${a.pat?"wresume":"wpause"}">${a.pat?"▶ Resume":"⏸ Pause"}</button></div><div><span>Volume</span><b id="wsv">${kg(aVol())}</b></div><div><span>Sets</span><b id="wss">${aSets()}</b></div></div>`:""}${a.exercises.map((ex,i)=>exCard(ex,i)).join("")||'<div class="empty">Add your first exercise to begin.</div>'}
   <button class="btn big p" data-act="add-ex" style="margin:16px 0 10px">${IC.plus.replace("<svg",'<svg width="20" height="20"')} Add exercises</button>
   <button class="btn big danger" data-act="discard">Discard workout</button></div>`;
 }
@@ -850,13 +860,13 @@ function schedBeep(sec){
   for(const [dt,f] of [[0,880],[.25,880],[.5,1320]]){const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;g.gain.setValueAtTime(0,t0+dt);g.gain.linearRampToValueAtTime(.35,t0+dt+.02);g.gain.linearRampToValueAtTime(0,t0+dt+.2);o.connect(g).connect(actx.destination);o.start(t0+dt);o.stop(t0+dt+.22);beepNodes.push(o)}
 }
 function nextUp(){const a=S.active;if(!a)return"";for(const ex of a.exercises){const j=ex.sets.findIndex(s=>!s.done);if(j>=0){const s=ex.sets[j],p=prevSets(ex.name)[j];const w=s.w||phW(s,p),r=s.r||phR(s,p);return`Next: ${dnm(ex.name)}${w?" · "+w+" kg":""}${r?" × "+r:""}`}}return"All sets done. Tap Finish when ready."}
-function startTimer(sec){if(!sec)return;audio();S.timer={end:Date.now()+sec*1000,total:sec,fired:false};schedBeep(sec);$("#tnext").textContent=nextUp();tick()}
+function startTimer(sec){if(!sec)return;if(S.active&&S.active.pat)return;audio();S.timer={end:Date.now()+sec*1000,total:sec,fired:false};schedBeep(sec);$("#tnext").textContent=nextUp();tick()}
 function stopTimer(){S.timer=null;beepNodes.forEach(o=>{try{o.stop()}catch(e){}});beepNodes=[];$("#rest").classList.remove("on")}
 function tick(){
   const t=S.timer;
   if(t){const left=(t.end-Date.now())/1000;$("#rest").classList.add("on");$("#tt").textContent=clk(Math.ceil(left));$("#rgc").setAttribute("stroke-dashoffset",169.6*(1-Math.max(0,Math.min(1,left/t.total))));
     if(left<=0&&!t.fired){t.fired=true;$("#tt").textContent="Go!";if(S.settings.vib!==false)try{navigator.vibrate&&navigator.vibrate([250,120,250])}catch(e){}setTimeout(()=>{if(S.timer===t)stopTimer()},2000)}}
-  if(S.active){const s=clk((Date.now()-S.active.start)/1000);const e=$("#elapsed");if(e)e.textContent=s;const d=$("#wsd");if(d)d.textContent=s;const r=$("#rclock");if(r)r.textContent=s}
+  if(S.active){const s=clk(aEl(S.active)/1000);const e=$("#elapsed");if(e)e.textContent=s;const d=$("#wsd");if(d)d.textContent=s;const r=$("#rclock");if(r)r.textContent=s}
 }
 setInterval(tick,250);
 
@@ -872,7 +882,7 @@ function finishSheet(){
   const vol=done.reduce((v,e)=>v+(isCardio(e.name)?0:sstat(e.sets).v),0),sets=done.reduce((n,e)=>n+e.sets.length,0);
   const skipped=a.exercises.reduce((n,e)=>n+e.sets.filter(s=>!s.done).length,0);
   sheet(head("Great work")+`<div class="fin">
-    <div class="tiles"><div class="card tile"><b>${dur(Date.now()-a.start)}</b><span>duration</span></div><div class="card tile"><b>${kg(vol)}</b><span>volume</span></div><div class="card tile"><b>${sets}</b><span>sets done</span></div></div>
+    <div class="tiles"><div class="card tile"><b>${dur(aEl(a))}</b><span>duration</span></div><div class="card tile"><b>${kg(vol)}</b><span>volume</span></div><div class="card tile"><b>${sets}</b><span>sets done</span></div></div>
     ${prs.length?`<div class="prbox"><b>${prs.length} new record${prs.length>1?"s":""}</b><ul>${prs.map(p=>`<li>${p}</li>`).join("")}</ul></div>`:""}
     ${skipped?`<p class="small mute">${skipped} unticked set${skipped>1?"s":""} will not be saved.</p>`:""}
     ${a.routineId&&S.routines[a.routineId]?`<label class="li"><input type="checkbox" id="updr" checked><span><span class="t">Update routine targets</span><br><span class="s">Next time, ${esc(S.routines[a.routineId].title)} starts from today's weights and reps</span></span></label>`:""}
@@ -881,7 +891,7 @@ function finishSheet(){
 }
 function saveWorkout(){
   const a=S.active,upd=$("#updr")?.checked,exercises=doneExercises();
-  const w={title:a.title||"Workout",start:new Date(a.start).toISOString(),end:new Date().toISOString(),routineId:a.routineId||null,exercises,source:"app"};
+  const w={title:a.title||"Workout",start:new Date(a.start).toISOString(),end:new Date(a.start+aEl(a)).toISOString(),...(a.pms||a.pat?{paused:(a.pms||0)+(a.pat?Date.now()-a.pat:0)}:{}),routineId:a.routineId||null,exercises,source:"app"};
   S.workouts[a.id]=w;IDX=null;put("workouts/"+a.id,w);
   if(upd&&a.routineId&&S.routines[a.routineId]){
     const r=clone(S.routines[a.routineId]);
@@ -2381,7 +2391,7 @@ document.addEventListener("click",e=>{
   case"check":{const tr=b.closest("tr"),j=+tr.dataset.j,ex=S.active.exercises[i],s=ex.sets[j];
     if(!s.done){const wi=tr.querySelector(".wi"),ri=tr.querySelector(".ri");if(wi.value===""&&wi.placeholder){wi.value=wi.placeholder;s.w=wi.placeholder}if(ri.value===""&&ri.placeholder){const v=ri.placeholder.split("-")[0];ri.value=v;s.r=v}
       if(ri.value===""&&wi.value===""){toast("Enter the weight and reps first");return}
-      s.done=true;tr.classList.add("done");
+      if(S.active.pat)resumeW();s.done=true;tr.classList.add("done");
       {const ce=e1(num(s.w),num(s.r));if(ce>0&&!isCardio(ex.name)){let best=0;for(const h2 of idx()[ex.name]||[])for(const x of h2.sets)best=Math.max(best,e1(num(x.w),num(x.r)));for(const [k2,x] of ex.sets.entries())if(k2!==j&&x.done)best=Math.max(best,e1(num(x.w),num(x.r)));if(best>0&&ce>best+.05){confetti();toast("🏆 New record! "+fw(num(s.w))+" kg × "+num(s.r))}}}
       const A=S.active.exercises,nd=ex.sets[j+1];let nx=null,nxDone=0;
       if(ex.ss)for(let k=i+1;k<A.length&&A[k].ss===ex.ss;k++)if(A[k].sets.some(x=>!x.done)){nx=k;break}
@@ -2411,6 +2421,8 @@ document.addEventListener("click",e=>{
   case"info":exDetail(b.dataset.n);break;
   case"zoom":zoom(b.dataset.src);break;
   case"finish":finishSheet();break;
+  case"wpause":pauseW();break;
+  case"wresume":resumeW();break;
   case"save-workout":saveWorkout();break;
   case"discard":if(b.dataset.sure){const back=S.active&&S.active.from||"#home";S.active=null;stopTimer();saveActive();while(sheets.length)closeSheet(1);nav(back);if("#"+view===back)render();toast("Workout discarded")}else{b.dataset.sure=1;b.textContent="Tap again to discard"}break;
   case"discard-now":{const back=S.active&&S.active.from||"#home";while(sheets.length)closeSheet(1);S.active=null;stopTimer();saveActive();nav(back);if("#"+view===back)render();break}
