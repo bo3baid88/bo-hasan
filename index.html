@@ -153,8 +153,9 @@ textarea{min-height:140px;font:13px/1.4 ui-monospace,monospace}
 .sets td{padding:0 3px;text-align:center}
 .sets td.pv{color:var(--mute);font-size:12.5px;white-space:nowrap;cursor:pointer}
 .sets input{text-align:center;padding:10px 4px;font-weight:700;border-radius:11px;font-size:17px;background:var(--card2)}
-.sets .n{font:700 16px "Barlow Condensed",sans-serif;width:30px;color:var(--mute)}.sets .n button{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;min-width:30px;min-height:40px}.sets .n.dr button,.t td.dr{color:#ffb020}.ex.ss{border-inline-start:4px solid var(--ssc,#8b5cf6)}.sslab{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ssc,#8b5cf6);margin:18px 0 -8px 4px}.ex.ss+.ex.ss[data-g=same]{margin-top:4px}
-.sets col.c1{width:32px}.sets col.c5{width:52px}
+.sets .n{font:700 16px "Barlow Condensed",sans-serif;width:30px;color:var(--mute)}.sets .n button{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;min-width:24px;min-height:40px}
+.sets td.n{white-space:nowrap;padding:0}.sets .n.dr button,.t td.dr{color:#ffb020}.ex.ss{border-inline-start:4px solid var(--ssc,#8b5cf6)}.sslab{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ssc,#8b5cf6);margin:18px 0 -8px 4px}.ex.ss+.ex.ss[data-g=same]{margin-top:4px}
+.sets col.c1{width:46px}.sets col.c5{width:52px}
 .ck{width:46px;height:44px;border-radius:12px;background:var(--card2);border:1px solid var(--line);display:grid;place-items:center;margin:auto;transition:background .15s}
 .ck svg{width:22px;height:22px;opacity:.3}
 tr.done td{background:var(--good-soft)}
@@ -250,7 +251,7 @@ svg.body text{font:600 9px Inter,sans-serif;fill:var(--mute)}
 .toast{position:fixed;left:50%;bottom:calc(var(--tab) + 96px);transform:translateX(-50%);z-index:80;background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:14px;font-weight:600;font-size:14px;max-width:90vw;animation:fd .2s}
 .empty{text-align:center;padding:36px 12px;color:var(--mute)}
 .rex{border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px;background:var(--card)}
-.rset{display:grid;grid-template-columns:26px minmax(0,1fr) minmax(0,1fr) 40px;gap:6px;align-items:center;margin-top:6px}
+.rset{display:grid;grid-template-columns:18px 22px minmax(0,1fr) minmax(0,1fr) 40px;gap:6px;align-items:center;margin-top:6px}
 .rset input{padding:9px;text-align:center}
 .lbl{font-size:13px;color:var(--mute);font-weight:600;margin:14px 0 6px;display:block}
 .swatches{display:flex;gap:10px;flex-wrap:wrap}
@@ -411,6 +412,9 @@ h2 .bdg{font-size:13px}
 .lgdrag article.ex>:not(.exh),.lgdrag .sslab,.lgdrag .exh .nm span{display:none}
 .lgdrag article.ex{transition:transform .15s}
 .lgdrag article.ex.adragging{transition:none;z-index:5;position:relative;box-shadow:0 14px 34px rgb(0 0 0/.55);outline:2px solid var(--acc)}
+.sdrag{display:inline-grid;place-items:center;width:18px;min-height:40px;font-size:17px;line-height:1;color:var(--mute,#8a8a85);opacity:.75;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;vertical-align:middle}
+tr[data-j],.rset[data-j]{transition:transform .14s}
+tr.sdragging,.rset.sdragging{transition:none;position:relative;z-index:5;background:var(--card2);box-shadow:0 8px 22px rgb(0 0 0/.5)}
 </style>
 </head>
 <body>
@@ -816,7 +820,7 @@ function swDo(el){const k=el.dataset.sw,id=el.dataset.id;
   if(k==="click"){const b=el.querySelector(el.dataset.swc);if(b)b.click()}}
 (()=>{let st=null,red=null,eat=false;
   const reset=(el,anim)=>{if(red){red.remove();red=null}if(el){el.style.transition=anim?"transform .2s":"";el.style.transform="";setTimeout(()=>{el.style.transition=""},220)}};
-  document.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse"&&e.button!==0)return;const el=e.target.closest("[data-sw]");if(!el||e.target.closest(".drag,.adrag,select,.swc"))return;st={el,x:e.clientX,y:e.clientY,on:false,dx:0}},true);
+  document.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse"&&e.button!==0)return;const el=e.target.closest("[data-sw]");if(!el||e.target.closest(".drag,.adrag,.sdrag,select,.swc"))return;st={el,x:e.clientX,y:e.clientY,on:false,dx:0}},true);
   document.addEventListener("pointermove",e=>{if(!st)return;const dx=e.clientX-st.x,dy=e.clientY-st.y;
     if(!st.on){if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)){st=null;return}if(dx<-14&&Math.abs(dx)>Math.abs(dy)*1.4){st.on=true;st.r=st.el.getBoundingClientRect();red=document.createElement("div");red.className="swred";red.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>';document.body.append(red);const a=document.activeElement;if(a&&a.blur&&st.el.contains(a))a.blur()}else return}
     st.dx=Math.min(0,dx);const w=-st.dx;st.el.style.transform=`translateX(${st.dx}px)`;
@@ -847,6 +851,20 @@ function swDo(el){const k=el.dataset.sw,id=el.dataset.id;
       cards.forEach(c=>c.style.transform="");card.classList.remove("adragging");lg.classList.remove("lgdrag");
       if(to!==from){const A=S.active.exercises,[m]=A.splice(from,1);A.splice(to,0,m);ssTidy(A);saveActive()}render()};
     hd.addEventListener("pointermove",mv,{passive:false});hd.addEventListener("pointerup",up);hd.addEventListener("pointercancel",up);paint()},true)})();
+
+/* ---------- drag to reorder sets ---------- */
+document.addEventListener("pointerdown",e=>{const hd=e.target.closest(".sdrag");if(!hd)return;e.preventDefault();e.stopPropagation();
+  const row=hd.closest("tr[data-j],.rset[data-j]");if(!row)return;const rows=[...row.parentElement.children].filter(x=>x.matches("[data-j]"));const from=rows.indexOf(row);
+  const base=rows.map(x=>{const r=x.getBoundingClientRect();return{t:r.top,h:r.height}}),H=rows.length>1?Math.abs(base[1].t-base[0].t):base[from].h+6;
+  let y=e.clientY,to=from;const y0=e.clientY;try{hd.setPointerCapture(e.pointerId)}catch(_){}row.classList.add("sdragging");if(navigator.vibrate)try{navigator.vibrate(12)}catch(_){}
+  const paint=()=>{const dy=y-y0;row.style.transform=`translateY(${dy}px)`;const c=base[from].t+base[from].h/2+dy;to=0;for(let k=0;k<rows.length;k++){if(k!==from&&c>base[k].t+base[k].h/2)to++}
+    rows.forEach((x,k)=>{if(k===from)return;let d=0;if(from<to&&k>from&&k<=to)d=-H;if(from>to&&k<from&&k>=to)d=H;x.style.transform=d?`translateY(${d}px)`:""})};
+  const mv=ev=>{y=ev.clientY;paint();ev.preventDefault()};
+  const up=()=>{hd.removeEventListener("pointermove",mv);hd.removeEventListener("pointerup",up);hd.removeEventListener("pointercancel",up);rows.forEach(x=>x.style.transform="");row.classList.remove("sdragging");
+    if(to===from)return;
+    if(row.matches("tr")&&S.active){const ex=S.active.exercises[+row.closest("article[data-i]").dataset.i];if(!ex)return;const [m]=ex.sets.splice(from,1);ex.sets.splice(to,0,m);saveActive();render()}
+    else{const box=row.closest(".rex");if(!box)return;const b=document.createElement("button");b.hidden=true;b.dataset.r="smove";b.dataset.f=from;b.dataset.t=to;box.append(b);b.click()}};
+  hd.addEventListener("pointermove",mv,{passive:false});hd.addEventListener("pointerup",up);hd.addEventListener("pointercancel",up)},true);
 function vLogger(){
   const a=S.active;
   return`<div class="lhead"><div class="wrap"><button class="iconbtn" data-act="go-home" aria-label="Minimise workout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button><textarea id="atitle" rows="1" enterkeyhint="done" aria-label="Workout name">${esc(a.title)}</textarea><button class="iconbtn" data-act="focus" aria-label="Focus mode" title="Focus mode" style="${S.settings.focus?"color:var(--acc)":""}">${S.settings.focus?"◉":"◎"}</button><span class="clock${a.pat?" paused":""}" id="elapsed">${clk(aEl(a)/1000)}</span><button class="btn p sm" data-act="finish">Finish</button></div><div class="prog"><i id="aprog" style="width:${aProg()*100}%"></i></div></div>
@@ -885,7 +903,7 @@ function exCard(ex,i){
 const phW=(s,p)=>s.tw!=null?fw(s.tw):p?fw(num(p.w)):"";
 const phR=(s,p)=>s.tr!=null?String(s.tr):s.lo?`${s.lo}-${s.hi}`:p?String(num(p.r)??""):"";
 function setRow(s,j,p,sets){
-  return`<tr data-j="${j}" data-sw="aset" data-swl="Set ${j+1}" class="${s.done?"done":""}"><td class="n${s.t==="d"?" dr":""}"><button data-act="stype" aria-label="Set type: ${s.t==="d"?"drop set":"normal"}">${sets?setLab(sets,j):j+1}</button></td>
+  return`<tr data-j="${j}" data-sw="aset" data-swl="Set ${j+1}" class="${s.done?"done":""}"><td class="n${s.t==="d"?" dr":""}"><span class="sdrag" aria-label="Drag to reorder set">⠿</span><button data-act="stype" aria-label="Set type: ${s.t==="d"?"drop set":"normal"}">${sets?setLab(sets,j):j+1}</button></td>
   <td class="pv" data-act="copyprev" title="Use previous">${p?esc(fw(num(p.w))+" × "+(num(p.r)??"")):"–"}</td>
   <td><input class="wi" inputmode="decimal" value="${esc(s.w)}" placeholder="${esc(phW(s,p))}" aria-label="Weight"></td>
   <td><input class="ri" inputmode="numeric" value="${esc(s.r)}" placeholder="${esc(phR(s,p))}" aria-label="Reps"></td>
@@ -2289,8 +2307,8 @@ function routineEditor(id){
     ${r.exercises.map((e,i)=>`<div class="rex" data-sw="click" data-swc="[data-r=del]" data-swl="${esc(dnm(e.name))}" data-i="${i}"><div class="row" style="flex-wrap:nowrap"><span class="drag" data-r="drag" aria-label="Drag to reorder" title="Drag to reorder">⠿</span><span class="mini">${thumb(e.name)}</span><span class="sp rtog" data-r="tog" role="button" aria-expanded="${opn.has(e)}"><b>${esc(dnm(e.name))}${nb(e.name)}</b><span class="small mute">${e.sets.length} set${e.sets.length==1?"":"s"}${e.sets[0]&&e.sets[0].w!=null&&e.sets[0].w!==""?` · ${esc(e.sets[0].w)} kg`:""} <span class="chev">${opn.has(e)?"▲":"▼"}</span></span></span>
       <button class="iconbtn" data-r="del" aria-label="Remove">${IC.close}</button></div>
       ${opn.has(e)?`<div class="rxb"><div class="row small mute" style="margin-top:8px;align-items:center"><label for="rr${i}">Rest</label><select id="rr${i}" data-r="rest" style="width:auto">${[0,30,45,60,75,90,120,150,180,240,300].map(s=>`<option value="${s}" ${(e.rest??S.settings.rest)===s?"selected":""}>${s?clk(s):"Off"}</option>`).join("")}</select><button class="btn sm replb" data-r="repl">⇄ Replace</button></div>
-      <div class="rset small mute" style="margin-top:10px"><span>Set</span><span>Target kg</span><span>Reps (10 or 8-12)</span><span></span></div>
-      ${e.sets.map((s,j)=>`<div class="rset" data-sw="click" data-swc="[data-r=sdel]" data-swl="Set ${j+1}" data-j="${j}"><b>${j+1}</b><input inputmode="decimal" data-r="w" value="${esc(s.w??"")}" aria-label="Target kg"><input data-r="reps" value="${esc(s.lo?s.lo+"-"+s.hi:s.r??"")}" aria-label="Reps"><button class="iconbtn" data-r="sdel" aria-label="Remove set">${IC.close}</button></div>`).join("")}
+      <div class="rset small mute" style="margin-top:10px"><span></span><span>Set</span><span>Target kg</span><span>Reps (10 or 8-12)</span><span></span></div>
+      ${e.sets.map((s,j)=>`<div class="rset" data-sw="click" data-swc="[data-r=sdel]" data-swl="Set ${j+1}" data-j="${j}"><span class="sdrag" aria-label="Drag to reorder set">⠿</span><b>${j+1}</b><input inputmode="decimal" data-r="w" value="${esc(s.w??"")}" aria-label="Target kg"><input data-r="reps" value="${esc(s.lo?s.lo+"-"+s.hi:s.r??"")}" aria-label="Reps"><button class="iconbtn" data-r="sdel" aria-label="Remove set">${IC.close}</button></div>`).join("")}
       <button class="btn sm" data-r="sadd" style="margin-top:8px">+ Set</button></div>`:""}</div>`).join("")}
     <button class="btn big p" data-r="add">+ Add exercises</button>
     ${isNew?"":`<button class="btn big danger" data-r="rdel" style="margin-top:12px">Delete routine</button>`}`};
@@ -2307,7 +2325,7 @@ function routineEditor(id){
   el.addEventListener("click",e=>{const b=e.target.closest("[data-r],[data-col]");if(!b||b.matches("input,select,textarea"))return;
     if(b.dataset.col){r.color=b.dataset.col;draw();return}
     const box=b.closest(".rex"),i=box?+box.dataset.i:-1,a=b.dataset.r;
-    if(a==="drag")return;if(a==="tog"){const x=r.exercises[i];opn.has(x)?opn.delete(x):opn.add(x);return draw()}
+    if(a==="drag")return;if(a==="smove"){const ex=r.exercises[i],[m]=ex.sets.splice(+b.dataset.f,1);ex.sets.splice(+b.dataset.t,0,m);b.remove();return draw()}if(a==="tog"){const x=r.exercises[i];opn.has(x)?opn.delete(x):opn.add(x);return draw()}
     if(a==="add")return picker(ns=>{for(const n of ns){const p=prevSets(n);r.exercises.push({name:n,rest:null,sets:(p.length?p:[{},{},{}]).map(s=>({w:num(s.w),r:num(s.r)}))})}draw()});
     if(a==="repl"){const old=r.exercises[i];return replaceFlow(old.name,(n,keep)=>{r.exercises[i]=keep?{...old,name:n}:freshRoutineEx(n,old);draw()})}
     if(a==="up"&&i>0)[r.exercises[i-1],r.exercises[i]]=[r.exercises[i],r.exercises[i-1]];
