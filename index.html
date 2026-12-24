@@ -1190,7 +1190,9 @@ function drawCharts(sel="#pchart",nm=PX,mt=PM){
 let EF={q:"",m:"",e:"",b:"",r:"",limit:60};
 /* ---------- muscle areas (region filter) ---------- */
 const RX=(re)=>(s)=>re.test(s);
+const BACKK={traps:"Traps",upper:"Upper Back",lats:"Back (Lats)",lower:"Lower Back"},BACKM=Object.values(BACKK);
 const REG={
+ "Back":[["traps","Traps"],["upper","Upper Back"],["lats","Lats"],["lower","Lower Back"]],
  "Chest":[["upper","Upper chest"],["middle","Mid / flat chest"],["lower","Lower chest"]],
  "Shoulders":[["front","Front delts"],["side","Side delts"],["rear","Rear delts"]],
  "Back (Lats)":[["vertical","Pulldowns & pull-ups"],["horizontal","Rows"],["straight","Pullovers & straight-arm"]],
@@ -1238,7 +1240,7 @@ function regOf(x){
   return o;
 }
 const RGC=new Map();const regs=x=>{let r=RGC.get(x.n);if(!r){r=regOf(x);RGC.set(x.n,r)}return r};
-function regMatch(x,r){if(!r)return true;const [m,k]=r.split("|");if(k==="rear"&&x.m==="Upper Back"){return regs(x).has("fly")}return x.m===m&&regs(x).has(k)}
+function regMatch(x,r){if(!r)return true;const [m,k]=r.split("|");if(m==="Back")return x.m===BACKK[k];if(k==="rear"&&x.m==="Upper Back"){return regs(x).has("fly")}return x.m===m&&regs(x).has(k)}
 function regOpts(F=EF){
   if(!F.m||!REG[F.m])return`<option value="">كل المناطق</option>`;
   return`<option value="">كل مناطق ${esc(F.m)}</option>`+REG[F.m].map(([k,l])=>`<option value="${esc(F.m+"|"+k)}" ${F.r===F.m+"|"+k?"selected":""}>${esc(l)}</option>`).join("");
@@ -1265,7 +1267,7 @@ const AREA_EX={"Back (Lats)|vertical":"Lat Pulldown","Back (Lats)|horizontal":"S
  "Triceps|long":"Cable Rope Overhead Extension","Triceps|lateral":"Triceps Pushdown","Triceps|medial":"Cable Reverse Grip Triceps Pushdown","Triceps|general":"Close-Grip Bench Press",
  "Quads|iso":"Lever Leg Extension","Quads|squat":"Back Squat","Quads|lunge":"Bulgarian Split Squat","Hamstrings|knee":"Lever Lying Leg Curl","Hamstrings|hip":"Romanian Deadlift",
  "Glutes|thrust":"Hip Thrust","Glutes|kick":"Machine Glute Kickback","Glutes|compound":"Back Squat","Abs|core":"Plank"};
-function areaIcon(key){const a=AREA_PIC[key];if(a)return anatPart(a[0],a[1],a[2]);const n=AREA_EX[key];return n&&exMap()[n]?thumb(n,1):mIcon(key.split("|")[0])}
+function areaIcon(key){if(key.startsWith("Back|"))return mIcon(BACKK[key.split("|")[1]]);const a=AREA_PIC[key];if(a)return anatPart(a[0],a[1],a[2]);const n=AREA_EX[key];return n&&exMap()[n]?thumb(n,1):mIcon(key.split("|")[0])}
 function regCards(F=EF,p=""){if(!F.m||!REG[F.m])return"";
   const c=(v,lab,ic)=>{const n=filterEx({...F,r:v}).length;return`<button class="acard" data-act="${p}fr" data-r="${esc(v)}" aria-pressed="${(F.r||"")===v}" ${n||!v?"":"disabled"}><span class="aic">${ic}</span><b>${esc(lab)}</b><small>${n}</small></button>`};
   return c("","كل "+F.m,mIcon(F.m))+REG[F.m].map(([k,l])=>c(F.m+"|"+k,l,areaIcon(F.m+"|"+k))).join("")}
@@ -1284,11 +1286,11 @@ const HAYC={};function hay(x){if(HAYC[x.n])return HAYC[x.n];let h=(x.n+" "+x.m+"
   if(/calf (extension|press)|calf flex|horizontal calf/.test(h))h+=" calf raise";if(/pulldown/.test(h))h+=" pull down pull-down";if(/tibia|dorsi/.test(h))h+=" tibialis tibia shin dorsiflexion";if(/pec deck|pectoral fly|butterfly/.test(h))h+=" fly";
   if(x.e==="Machine"&&!/plate|lever|loaded|leverage/.test(h))h+=" pin-loaded pin loaded selectorized stack";if(/lever|plate/.test(h)&&x.e==="Machine")h+=" plate-loaded plate loaded";
   return HAYC[x.n]=h}
-const MSIDE={"Back (Lats)":"b","Upper Back":"b","Traps":"b","Lower Back":"b","Triceps":"b","Hamstrings":"b","Glutes":"b","Calves":"b"};
+const MSIDE={"Back":"b","Back (Lats)":"b","Upper Back":"b","Traps":"b","Lower Back":"b","Triceps":"b","Hamstrings":"b","Glutes":"b","Calves":"b"};
 const MLOW=new Set(["Quads","Hamstrings","Glutes","Adductors","Abductors","Calves"]);
 function mIcon(m){anatDefs();if(!ANAT.r)return"";const cls={};
   if(m==="Full Body"){for(const g of ["Chest","Shoulders","Biceps","Abs","Quads","Obliques","Forearms"])for(const r of ANAT.g[g]||[])cls[r]="p"}
-  else if(m)for(const r of (ANAT.g||{})[m]||[])cls[r]="p";
+  else if(m)for(const mm of (m==="Back"?BACKM:[m]))for(const r of (ANAT.g||{})[mm]||[])cls[r]="p";
   const cx=MSIDE[m]?1086:362,full=!m||m==="Full Body",y=m==="Calves"?860:MLOW.has(m)?600:m==="Neck"||m==="Traps"?110:150,s=full?1340:560;
   return`<svg class="anat" viewBox="${full?"30 10 1388 1388":`${cx-s/2} ${y} ${s} ${s}`}" aria-hidden="true">${full?'<use href="#ao-f" class="ao"/><use href="#ao-b" class="ao"/>':`<use href="#ao-${MSIDE[m]?"b":"f"}" class="ao"/>`}<use href="#abase" class="ab"/>${Object.keys(ANAT.r).map(r=>`<use href="#ar-${r}" class="ar${cls[r]?" "+cls[r]:""}"/>`).join("")}</svg>`}
 const EQI={
@@ -1311,7 +1313,7 @@ function filterSheet(kind,F=EF,p=""){
   const cnt=f=>filterEx({...F,...f}).length;
   const card=(v,lab,ic,cur)=>{const n=kind==="m"?cnt({m:v,r:v===F.m?F.r:""}):cnt({e:v});return`<button class="fcard" data-act="${p}${kind==="m"?"fm":"fe"}" data-${kind}="${esc(v)}" aria-pressed="${cur}" ${n||!v?"":"disabled"}><span class="fic">${ic}</span><span><b>${esc(lab)}</b><small>${n}</small></span></button>`};
   let body;
-  if(kind==="m"){const GR=[["الصدر والكتفان",["Chest","Shoulders","Neck"]],["الظهر",["Traps","Upper Back","Back (Lats)","Lower Back"]],["الذراعان",["Biceps","Triceps","Forearms"]],["البطن",["Abs","Obliques"]],["الأرجل",["Glutes","Quads","Hamstrings","Adductors","Abductors","Calves"]],["أخرى",["Full Body"]]];
+  if(kind==="m"){const GR=[["الصدر والظهر والكتفان",["Chest","Back","Shoulders"]],["الذراعان",["Biceps","Triceps","Forearms"]],["البطن",["Abs","Obliques"]],["الأرجل",["Glutes","Quads","Hamstrings","Adductors","Abductors","Calves"]],["أخرى",["Neck","Full Body"]]];
     const g=a=>`<div class="fgrid">${a.map(m=>card(m,m,mIcon(m),F.m===m)).join("")}</div>`;
     body=`<div class="fgrid">${card("","كل العضلات",mIcon(""),!F.m)}</div>${GR.map(([t,a])=>`<h3 class="fsec">${AR(t)}</h3>${g(a)}`).join("")}`}
   else body=`<div class="fgrid">${card("","كل الأدوات",eIcon(""),!F.e)}${EQUIP.filter(e=>e!=="Cardio Machine").map(e=>card(e,e,eIcon(e),F.e===e)).join("")}</div>`;
@@ -1320,7 +1322,7 @@ function filterSheet(kind,F=EF,p=""){
 function filterEx(f){
   const FV=favSet(),GY=myGymSet();
   const H=idx(),q=f.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  return Object.values(exMap()).filter(x=>(!f.m||x.m===f.m)&&(!f.r||regMatch(x,f.r))&&(!f.e||x.e===f.e)&&(!f.b||(f.b==="@fav"?FV.has(x.n):f.b==="@gym"?GY.has(x.n):f.b==="-"?!x.b:x.b===f.b))&&q.every(w=>hay(x).includes(w)))
+  return Object.values(exMap()).filter(x=>(!f.m||x.m===f.m||(f.m==="Back"&&BACKM.includes(x.m)))&&(!f.r||regMatch(x,f.r))&&(!f.e||x.e===f.e)&&(!f.b||(f.b==="@fav"?FV.has(x.n):f.b==="@gym"?GY.has(x.n):f.b==="-"?!x.b:x.b===f.b))&&q.every(w=>hay(x).includes(w)))
     .map(x=>[x,dnm(x.n)]).sort(([a,da],[b,db])=>(FV.has(b.n)-FV.has(a.n))||(H[b.n]?.length||0)-(H[a.n]?.length||0)||da.localeCompare(db,"en",{sensitivity:"base"})).map(p=>p[0]);
 }
 function favSet(){return new Set(S.settings.fav||[])}
