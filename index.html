@@ -390,6 +390,10 @@ h2 .bdg{font-size:13px}
 .pzb{display:flex;flex-direction:column;gap:12px;border:1.5px solid var(--acc);margin-bottom:12px}
 .pzb>div{display:flex;flex-direction:column;gap:4px}
 @media (prefers-reduced-motion:reduce){.clock.paused,#wsd.paused{animation:none}}
+.lhead .wrap{flex-wrap:wrap;row-gap:0;min-height:0;padding-top:8px}
+.lhead #atitle{order:10;flex:1 0 100%;min-width:0;padding:0 0 8px;font:700 24px/1.15 "Barlow Condensed",sans-serif;background:none;border:0;color:inherit;resize:none;overflow:hidden;field-sizing:content;min-height:0;border-radius:0;width:100%;white-space:pre-wrap;overflow-wrap:anywhere;display:block}
+.lhead #atitle:focus{outline:none}
+.lhead .wrap>[data-act=focus]{margin-inline-start:auto}
 </style>
 </head>
 <body>
@@ -780,9 +784,12 @@ function vTrain(){
 }
 
 /* ---------- logger ---------- */
+function fitTitle(){const t=document.getElementById("atitle");if(t){t.style.height="auto";t.style.height=t.scrollHeight+"px"}}
+new MutationObserver(()=>{const t=document.getElementById("atitle");if(t&&!t.dataset.fit){t.dataset.fit=1;requestAnimationFrame(fitTitle);setTimeout(fitTitle,400)}}).observe(document.body,{childList:true,subtree:true});
+addEventListener("resize",fitTitle);
 function vLogger(){
   const a=S.active;
-  return`<div class="lhead"><div class="wrap"><button class="iconbtn" data-act="go-home" aria-label="Minimise workout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button><input id="atitle" value="${esc(a.title)}" aria-label="Workout name"><button class="iconbtn" data-act="focus" aria-label="Focus mode" title="Focus mode" style="${S.settings.focus?"color:var(--acc)":""}">${S.settings.focus?"◉":"◎"}</button><span class="clock${a.pat?" paused":""}" id="elapsed">${clk(aEl(a)/1000)}</span><button class="btn p sm" data-act="finish">Finish</button></div><div class="prog"><i id="aprog" style="width:${aProg()*100}%"></i></div></div>
+  return`<div class="lhead"><div class="wrap"><button class="iconbtn" data-act="go-home" aria-label="Minimise workout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button><textarea id="atitle" rows="1" enterkeyhint="done" aria-label="Workout name">${esc(a.title)}</textarea><button class="iconbtn" data-act="focus" aria-label="Focus mode" title="Focus mode" style="${S.settings.focus?"color:var(--acc)":""}">${S.settings.focus?"◉":"◎"}</button><span class="clock${a.pat?" paused":""}" id="elapsed">${clk(aEl(a)/1000)}</span><button class="btn p sm" data-act="finish">Finish</button></div><div class="prog"><i id="aprog" style="width:${aProg()*100}%"></i></div></div>
   <div class="wrap${S.settings.focus?" focusm":""}" id="logger">${a.pat?`<div class="card pzb"><div><b>⏸ Workout paused</b><span class="small mute">The clock is stopped. Take your time and come back when you are ready.</span></div><button class="btn big p" data-act="wresume">▶ Resume workout</button></div>`:""}${S.settings.focus&&a.exercises.length?(()=>{const A=a.exercises;if(!A.some(e=>e.o)){const k=Math.max(0,A.findIndex(e=>e.sets.some(s=>!s.done)));A[k].o=true}const c=A.findIndex(e=>e.o);return`<div class="fnav"><button class="btn" data-act="fnav" data-d="-1" ${c<=0?"disabled":""}>‹ Prev</button><b>${c+1} / ${A.length}</b><button class="btn" data-act="fnav" data-d="1" ${c>=A.length-1?"disabled":""}>Next ›</button></div>`})():""}${a.exercises.length?`<div class="card wst"><div><span>Duration</span><b id="wsd" class="acc${a.pat?" paused":""}">${clk(aEl(a)/1000)}</b><button class="pzbtn${a.pat?" on":""}" data-act="${a.pat?"wresume":"wpause"}">${a.pat?"▶ Resume":"⏸ Pause"}</button></div><div><span>Volume</span><b id="wsv">${kg(aVol())}</b></div><div><span>Sets</span><b id="wss">${aSets()}</b></div></div>`:""}${a.exercises.map((ex,i)=>exCard(ex,i)).join("")||'<div class="empty">Add your first exercise to begin.</div>'}
   <button class="btn big p" data-act="add-ex" style="margin:16px 0 10px">${IC.plus.replace("<svg",'<svg width="20" height="20"')} Add exercises</button>
   <button class="btn big danger" data-act="discard">Discard workout</button></div>`;
@@ -2450,7 +2457,7 @@ document.addEventListener("click",e=>{
 });
 document.addEventListener("input",e=>{
   const t=e.target;
-  if(t.id==="atitle"&&S.active){S.active.title=t.value;saveActive();return}
+  if(t.id==="atitle"&&S.active){if(/\n/.test(t.value)){t.value=t.value.replace(/\n/g," ");t.blur()}S.active.title=t.value;fitTitle();saveActive();return}
   if(t.id==="exq"){EF.q=t.value;EF.limit=60;fillExList();return}
   if(t.classList.contains("wi")||t.classList.contains("ri")){const i=+t.closest(".ex").dataset.i,j=+t.closest("tr").dataset.j;S.active.exercises[i].sets[j][t.classList.contains("wi")?"w":"r"]=t.value;saveActive()}
 });
