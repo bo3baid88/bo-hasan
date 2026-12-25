@@ -169,6 +169,8 @@ tr.done .n{color:var(--good)}
 /* rest */
 .rest{position:fixed;left:0;right:0;bottom:calc(var(--tab) + env(safe-area-inset-bottom));z-index:29;transform:translateY(130%);visibility:hidden;transition:transform .25s,visibility .25s}
 .rest.on{transform:none;visibility:visible}
+.hrest{display:none;align-items:center;gap:5px;background:var(--acc);color:#fff;border-radius:999px;padding:6px 11px;font:700 17px "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;flex:none;animation:fd .2s}
+body.kb.rston .hrest{display:inline-flex}
 .rest .wrap{padding:0 10px 10px}
 .rest .box{background:#141518;color:#f3f3ef;border-radius:22px;padding:12px 12px 12px 14px;display:flex;align-items:center;gap:12px;box-shadow:0 10px 30px rgb(0 0 0/.35)}
 .rest svg.rg{width:62px;height:62px;flex:none}
@@ -956,7 +958,7 @@ function drawLogo(x,X,Y,S){const k=S/256;x.save();x.translate(X,Y);x.scale(k,k);
 (()=>{const sp=document.getElementById("splash");if(!sp)return;setTimeout(()=>sp.classList.add("out"),2600);setTimeout(()=>sp.remove(),3300)})();
 function vLogger(){
   const a=S.active;
-  return`<div class="lhead"><div class="wrap"><button class="iconbtn" data-act="go-home" aria-label="Minimise workout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button><textarea id="atitle" rows="1" enterkeyhint="done" aria-label="Workout name">${esc(a.title)}</textarea><button class="iconbtn" data-act="focus" aria-label="Focus mode" title="Focus mode" style="${S.settings.focus?"color:var(--acc)":""}">${S.settings.focus?"◉":"◎"}</button><span class="clock${a.pat?" paused":""}" id="elapsed">${clk(aEl(a)/1000)}</span><button class="btn p sm" data-act="finish">${AR("إنهاء")}</button></div><div class="prog pseg" id="aprog">${progSegs()}</div></div>
+  return`<div class="lhead"><div class="wrap"><button class="iconbtn" data-act="go-home" aria-label="Minimise workout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button><textarea id="atitle" rows="1" enterkeyhint="done" aria-label="Workout name">${esc(a.title)}</textarea><button class="iconbtn" data-act="focus" aria-label="Focus mode" title="Focus mode" style="${S.settings.focus?"color:var(--acc)":""}">${S.settings.focus?"◉":"◎"}</button><button class="hrest" id="hrest" data-act="hrest" aria-label="Rest timer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg><span id="hrt">0:00</span></button><span class="clock${a.pat?" paused":""}" id="elapsed">${clk(aEl(a)/1000)}</span><button class="btn p sm" data-act="finish">${AR("إنهاء")}</button></div><div class="prog pseg" id="aprog">${progSegs()}</div></div>
   <div class="wrap${S.settings.focus?" focusm":""}" id="logger">${a.pat?`<div class="card pzb"><div><b>${AR("⏸ التمرين متوقف مؤقتًا")}</b><span class="small mute" dir="rtl">توقّف المؤقت. خذ وقتك وعُد متى كنت مستعدًا.</span></div><button class="btn big p" data-act="wresume">▶ ${AR("استئناف التمرين")}</button></div>`:""}${S.settings.focus&&a.exercises.length?(()=>{const A=a.exercises;if(!A.some(e=>e.o)){const k=Math.max(0,A.findIndex(e=>e.sets.some(s=>!s.done)));A[k].o=true}const c=A.findIndex(e=>e.o);return`<div class="fnav"><button class="btn" data-act="fnav" data-d="-1" ${c<=0?"disabled":""}>‹ ${AR("السابق")}</button><b>${c+1} / ${A.length}</b><button class="btn" data-act="fnav" data-d="1" ${c>=A.length-1?"disabled":""}>${AR("التالي")} ›</button></div>`})():""}${a.exercises.length?`<div class="card wst"><div><span>${AR("المدة")}</span><b id="wsd" class="acc${a.pat?" paused":""}">${clk(aEl(a)/1000)}</b><button class="pzbtn${a.pat?" on":""}" data-act="${a.pat?"wresume":"wpause"}">${a.pat?"▶ "+AR("استئناف"):"⏸ "+AR("إيقاف مؤقت")}</button></div><div><span>${AR("الحجم")}</span><b id="wsv">${kg(aVol())}</b></div><div><span>${AR("الجولات")}</span><b id="wss">${aSets()}</b></div></div>`:""}${a.exercises.map((ex,i)=>exCard(ex,i)).join("")||`<div class="empty">${AR("أضف أول تمرين لتبدأ.")}</div>`}
   <button class="btn big p" data-act="add-ex" style="margin:16px 0 10px">${IC.plus.replace("<svg",'<svg width="20" height="20"')} ${AR("إضافة تمارين")}</button>
   <button class="btn big danger" data-act="discard">${AR("إلغاء التمرين")}</button></div>`;
@@ -1034,11 +1036,13 @@ function schedBeep(sec){
   for(const [dt,f] of [[0,880],[.25,880],[.5,1320]]){const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;g.gain.setValueAtTime(0,t0+dt);g.gain.linearRampToValueAtTime(.35,t0+dt+.02);g.gain.linearRampToValueAtTime(0,t0+dt+.2);o.connect(g).connect(actx.destination);o.start(t0+dt);o.stop(t0+dt+.22);beepNodes.push(o)}
 }
 function nextUp(){const a=S.active;if(!a)return"";for(const ex of a.exercises){const j=ex.sets.findIndex(s=>!s.done);if(j>=0){const s=ex.sets[j],p=prevSets(ex.name)[j];const w=s.w||phW(s,p),r=s.r||phR(s,p);return"التالي: "+LT(`${dnm(ex.name)}${w?" · "+w+" kg":""}${r?" × "+r:""}`)}}return"أنجزت كل الجولات. اضغط «إنهاء» عندما تكون مستعدًا."}
+document.addEventListener("focusin",e=>{if(e.target.matches&&e.target.matches("input,textarea"))document.body.classList.add("kb")});
+document.addEventListener("focusout",()=>setTimeout(()=>{const x=document.activeElement;if(!(x&&x.matches&&x.matches("input,textarea")))document.body.classList.remove("kb")},60));
 function startTimer(sec){if(!sec)return;askNotif();if(S.active&&S.active.pat)resumeW();audio();S.timer={end:Date.now()+sec*1000,total:sec,fired:false};schedBeep(sec);$("#tnext").textContent=nextUp();tick()}
-function stopTimer(){S.timer=null;beepNodes.forEach(o=>{try{o.stop()}catch(e){}});beepNodes=[];$("#rest").classList.remove("on")}
+function stopTimer(){S.timer=null;document.body.classList.remove("rston");beepNodes.forEach(o=>{try{o.stop()}catch(e){}});beepNodes=[];$("#rest").classList.remove("on")}
 function tick(){
   const t=S.timer;
-  if(t){const pz=t.pl!=null,left=(pz?t.pl:t.end-Date.now())/1000;$("#rest").classList.add("on");$("#rest").classList.toggle("pz",pz);if(pz)$("#tnext").textContent="⏸ متوقف مؤقتًا";$("#tt").textContent=clk(Math.ceil(left));$("#rgc").setAttribute("stroke-dashoffset",169.6*(1-Math.max(0,Math.min(1,left/t.total))));
+  if(t){const pz=t.pl!=null,left=(pz?t.pl:t.end-Date.now())/1000;$("#rest").classList.add("on");document.body.classList.add("rston");$("#rest").classList.toggle("pz",pz);if(pz)$("#tnext").textContent="⏸ متوقف مؤقتًا";$("#tt").textContent=clk(Math.ceil(left));{const hr=$("#hrt");if(hr)hr.textContent=left<=0?"0:00":clk(Math.ceil(left))}$("#rgc").setAttribute("stroke-dashoffset",169.6*(1-Math.max(0,Math.min(1,left/t.total))));
     if(!pz&&left<=0&&!t.fired){t.fired=true;$("#tt").textContent="ابدأ!";restNotify();if(S.settings.vib!==false)try{navigator.vibrate&&navigator.vibrate([250,120,250])}catch(e){}setTimeout(()=>{if(S.timer===t)stopTimer()},2000)}}
   if(S.active){const s=clk(aEl(S.active)/1000);const e=$("#elapsed");if(e)e.textContent=s;const d=$("#wsd");if(d)d.textContent=s;const r=$("#rclock");if(r)r.textContent=s}
 }
@@ -2439,6 +2443,7 @@ document.addEventListener("click",e=>{
   case"r-new":routineEditor();break;
   case"rt-name":rtName();break;
   case"add-ex":picker(ns=>{S.active.exercises.push(...exFromNames(ns));saveActive();render()});break;
+  case"hrest":{const x=document.activeElement;if(x&&x.blur)x.blur();break}
   case"fillw":{const ex=S.active.exercises[i],rows=[...card.querySelectorAll("tbody tr")];
     const val=j=>{const x=rows[j]&&rows[j].querySelector(".wi");return String((x?x.value:ex.sets[j].w)??"").trim()};
     let src=-1;for(let j=ex.sets.length-1;j>=0;j--)if(ex.sets[j].done&&val(j)!==""){src=j;break}
