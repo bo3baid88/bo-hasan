@@ -164,6 +164,7 @@ tr.done .ck{background:var(--good);border-color:var(--good);color:#fff}tr.done .
 tr.done input{background:transparent;border-color:transparent}
 tr.done .n{color:var(--good)}
 .addset{width:100%;margin-top:6px}
+.setbtns{display:flex;gap:8px}.setbtns .addset{flex:1;min-width:0}
 .note{font-size:13px;color:var(--mute);margin:6px 0 0}
 /* rest */
 .rest{position:fixed;left:0;right:0;bottom:calc(var(--tab) + env(safe-area-inset-bottom));z-index:29;transform:translateY(130%);visibility:hidden;transition:transform .25s,visibility .25s}
@@ -985,7 +986,7 @@ function exCard(ex,i){
     <table class="sets"><colgroup><col class="c1"><col><col><col><col class="c5"></colgroup>
     <thead><tr><th>${AR("الجولة")}</th><th>${AR("السابق")}</th><th>${cardio?"km":"kg"}</th><th>${cardio?AR("دقيقة"):AR("التكرارات")}</th><th aria-label="Done"></th></tr></thead>
     <tbody>${ex.sets.map((s,j)=>setRow(s,j,prev[j],ex.sets)).join("")}</tbody></table>
-    <button class="btn sm addset" data-act="add-set">${IC.plus.replace("<svg",'<svg width="16" height="16"')} ${AR("إضافة جولة")}</button>
+    <div class="setbtns"><button class="btn sm addset" data-act="add-set">${IC.plus.replace("<svg",'<svg width="16" height="16"')} ${AR("إضافة جولة")}</button>${cardio?"":`<button class="btn sm addset" data-act="fillw" aria-label="Copy weight to remaining sets"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></svg> ${AR("تعميم الوزن")}</button>`}</div>
   </article>`;
 }
 const phW=(s,p)=>s.tw!=null?fw(s.tw):p?fw(num(p.w)):"";
@@ -2438,6 +2439,14 @@ document.addEventListener("click",e=>{
   case"r-new":routineEditor();break;
   case"rt-name":rtName();break;
   case"add-ex":picker(ns=>{S.active.exercises.push(...exFromNames(ns));saveActive();render()});break;
+  case"fillw":{const ex=S.active.exercises[i],rows=[...card.querySelectorAll("tbody tr")];
+    const val=j=>{const x=rows[j]&&rows[j].querySelector(".wi");return String((x?x.value:ex.sets[j].w)??"").trim()};
+    let src=-1;for(let j=ex.sets.length-1;j>=0;j--)if(ex.sets[j].done&&val(j)!==""){src=j;break}
+    if(src<0)for(let j=0;j<ex.sets.length;j++)if(val(j)!==""){src=j;break}
+    if(src<0){toast("اكتب الوزن في جولة أولًا");break}
+    const w=val(src);let n=0;
+    ex.sets.forEach((s,j)=>{if(j===src||s.done||s.t==="d")return;if(String(s.w)!==w){s.w=w;n++}const x=rows[j]&&rows[j].querySelector(".wi");if(x)x.value=w});
+    saveActive();toast(n?`تم تعميم ${LT(w+" kg")} على الجولات المتبقية`:"الجولات المتبقية بالوزن نفسه");break}
   case"add-set":{const ex=S.active.exercises[i];const ls=ex.sets.at(-1);ex.sets.push(newSet(ls&&ls.t==="d"?{...ls,t:null}:ls));const p=prevSets(ex.name);card.querySelector("tbody").insertAdjacentHTML("beforeend",setRow(ex.sets.at(-1),ex.sets.length-1,p[ex.sets.length-1],ex.sets));saveActive();updProg();break}
   case"apply-hint":{const ex=S.active.exercises[i];for(const s of ex.sets)if(!s.done)s.tw=num(b.dataset.w);saveActive();card.outerHTML=exCard(ex,i);toast("تم ضبط الهدف على "+LT(b.dataset.w+" kg"));break}
   case"check":{const tr=b.closest("tr"),j=+tr.dataset.j,ex=S.active.exercises[i],s=ex.sets[j];
