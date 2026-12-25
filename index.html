@@ -207,7 +207,7 @@ body.kb.rston .hrest{display:inline-flex}
 .cal b{font-size:11px;color:var(--mute);text-align:center;font-weight:600}
 .cal span{aspect-ratio:1;border-radius:10px;display:grid;place-items:center;font-size:13px;font-weight:600;color:var(--mute);background:var(--card2)}
 .cal span.x{background:none}
-.cal span[data-act]{cursor:pointer}.cal span.on:active{transform:scale(.92)}
+.cal span[data-act],.week .day{cursor:pointer}.week .day:active{transform:scale(.92)}.cal span.on:active{transform:scale(.92)}
 .hc.flash{animation:hcf 1.6s}@keyframes hcf{0%,60%{box-shadow:0 0 0 2px var(--acc)}100%{box-shadow:0 0 0 2px transparent}}
 .cal span.on{background:var(--acc);color:#fff}
 .cal span.td{box-shadow:inset 0 0 0 2px var(--ink);color:var(--ink)}
@@ -809,7 +809,7 @@ function vHome(){
   const tired=recM.filter(m=>rec.lvl(m)===3),mid=recM.filter(m=>rec.lvl(m)===2),fresh=recM.filter(m=>!rec.lvl(m));
   return`<header class="ph home"><div class="wrap"><div class="sp"><div class="brand">${LOGO(28)}<b>تمريني</b></div><div class="eyebrow">${A(dfA(now.toISOString(),{weekday:"long",day:"numeric",month:"long"}))}</div><h1 class="greet">${greet(hr)}</h1></div>${syncBadge()}<button class="iconbtn" data-act="settings" aria-label="الإعدادات">${IC.gear}</button></div></header>
   <div class="wrap">
-    <div class="week">${dn.map((d,i)=>{const x=new Date(ws);x.setDate(x.getDate()+i);const k=dayKey(x);return`<div class="day ${days.has(k)?"done":""} ${k===dayKey(now)?"today":""}">${d}<i>${x.getDate()}</i></div>`}).join("")}</div>
+    <div class="week">${dn.map((d,i)=>{const x=new Date(ws);x.setDate(x.getDate()+i);const k=dayKey(x);return`<div data-act="calday" data-k="${k}" class="day ${days.has(k)?"done":""} ${k===dayKey(now)?"today":""}">${d}<i>${x.getDate()}</i></div>`}).join("")}</div>
     ${hero}
     <div class="stats">
       <div class="card stat" style="position:relative"><b>${doneDays}/${goal}</b><span>${A("أيام هذا الأسبوع")}</span><div style="position:absolute;right:10px;top:10px">${ring(doneDays/goal)}</div></div>
@@ -2499,7 +2499,9 @@ document.addEventListener("click",e=>{
   case"repeat":{const w=S.workouts[b.dataset.id];closeSheet();startWorkout(w.title,w.exercises.map(e=>({name:e.name,rest:e.rest??null,...(e.ss?{ss:e.ss}:{}),sets:e.sets.map(s=>newSet({tw:num(s.w),tr:num(s.r),t:s.t}))})),w.routineId);break}
   case"wdel":if(b.dataset.sure){delete S.workouts[b.dataset.id];IDX=null;put("workouts/"+b.dataset.id,null);closeSheet();render();toast("تم حذف التمرين")}else{b.dataset.sure=1;b.textContent="اضغط مرة أخرى للحذف"}break;
   case"calp":calM.setMonth(calM.getMonth()-1);render();break;
-  case"calday":{const k=b.dataset.k,ws=sorted().filter(([,w])=>dayKey(w.start)===k);if(!ws.length){toast("لا يوجد تمرين مسجّل في هذا اليوم");break}if(ws.length===1){wDetail(ws[0][0]);break}const cs=[...document.querySelectorAll(`.hc[data-day="${k}"]`)];if(cs[0]){cs[0].scrollIntoView({behavior:"smooth",block:"center"});cs.forEach(c=>{c.classList.remove("flash");void c.offsetWidth;c.classList.add("flash")})}toast(`${nWA(ws.length)} في هذا اليوم`);break}
+  case"calday":{const k=b.dataset.k,ws=sorted().filter(([,w])=>dayKey(w.start)===k);if(!ws.length){toast("لا يوجد تمرين مسجّل في هذا اليوم");break}if(ws.length===1){wDetail(ws[0][0]);break}const fl=()=>{const cs=[...document.querySelectorAll(`.hc[data-day="${k}"]`)];if(cs[0]){cs[0].scrollIntoView({behavior:"smooth",block:"center"});cs.forEach(c=>{c.classList.remove("flash");void c.offsetWidth;c.classList.add("flash")})}};
+    if(document.querySelector(`.hc[data-day="${k}"]`))fl();else{const d=new Date(ws[0][1].start);calM=new Date(d.getFullYear(),d.getMonth(),1);nav("#history");setTimeout(fl,450)}
+    toast(`${nWA(ws.length)} في هذا اليوم`);break}
   case"caln":calM.setMonth(calM.getMonth()+1);render();break;
   case"pm":PM=b.dataset.k;$("#pbody").innerHTML=exProgress(PX);drawCharts();break;
   case"toprog":PX=b.dataset.n;while(sheets.length)closeSheet();if(view==="progress")render();else nav("#progress");break;
